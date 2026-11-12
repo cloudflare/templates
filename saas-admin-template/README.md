@@ -111,3 +111,21 @@ This project includes a read-only admin dashboard for customers and subscription
 The dashboard pages under `/admin` ask for a username and password. Sign in with the username `admin` and your `API_TOKEN` as the password. Until `API_TOKEN` is set, the dashboard is disabled.
 
 It also includes a "Customer Workflow", built with [Cloudflare Workflows](https://developers.cloudflare.com/workflows). This workflow can be triggered via the REST API to do arbitrary actions in the background for any given user. See [`customer_workflow.ts`]() to learn more about what you can do in this workflow.
+
+## Toolchain
+
+This starter uses [Vite+](https://viteplus.dev). Use Node.js 22.19 or later in
+Node.js 22, Node.js 24.11 or later in Node.js 24, or Node.js 26 or later. Install
+the dependencies with `npm install`. A global `vp` installation is optional.
+
+- `npm run check:toolchain` checks formatting and lint rules.
+- `npm run format` formats the project.
+- `npm run check` runs formatting, lint rules, and the project's other checks.
+
+Use the documented development, build, and deployment scripts for this starter.
+Framework commands and resource setup remain part of those scripts. Keep the
+Vite alias and Vitest override aligned with the installed Vite+ release.
+
+This starter keeps Astro 5's Vite version for framework builds. Vite+ supplies the
+formatting and linting tools through its own bundled Vite; do not force Astro's
+Vite dependency to the Vite+ alias until upgrading to a compatible Astro release.
