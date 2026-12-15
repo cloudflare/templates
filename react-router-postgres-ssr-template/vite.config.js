@@ -25,7 +25,14 @@ export default defineConfig({
 		overrides: [
 			{
 				// These server modules send events to Workers Logs.
-				files: ["api/books-service.js", "app/entry.server.jsx"],
+				files: [
+					"api/books-service.js",
+					"app/entry.server.jsx",
+					"app/layouts/book-layout.jsx",
+					"app/routes/bookId.jsx",
+					"app/routes/books.jsx",
+					"app/routes/genreId.jsx",
+				],
 				rules: { "no-console": ["error", { allow: ["log", "warn", "error"] }] },
 			},
 		],

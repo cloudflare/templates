@@ -1,5 +1,8 @@
 import { Link } from "react-router";
 
+/** @import { BreadcrumbItem } from "../types" */
+
+/** @param {{ items: BreadcrumbItem[]; onNavigate?: (value: string | null) => void }} props */
 function Breadcrumbs({ items, onNavigate }) {
 	return (
 		<nav className="breadcrumbs">
@@ -7,6 +10,7 @@ function Breadcrumbs({ items, onNavigate }) {
 				const isLast = index === items.length - 1;
 
 				// Determine the appropriate link based on the item value
+				/** @type {string | null} */
 				let linkTo = "/";
 				if (item.value && item.value !== "book") {
 					linkTo = `/genre/${encodeURIComponent(item.value)}`;

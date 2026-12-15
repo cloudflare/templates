@@ -1,7 +1,7 @@
 import BooksList from "../components/BooksList";
 import Breadcrumbs from "../components/Breadcrumbs";
-import { useLoaderData } from "react-router";
 
+/** @param {import("./+types/books").Route.LoaderArgs} args */
 export async function loader({ request, context }) {
 	try {
 		const url = new URL(request.url);
@@ -30,8 +30,8 @@ export async function loader({ request, context }) {
 		};
 	} catch (error) {
 		console.error("[Books Loader] Error in books loader:", {
-			error: error.message,
-			stack: error.stack,
+			error: error instanceof Error ? error.message : String(error),
+			stack: error instanceof Error ? error.stack : undefined,
 			requestUrl: request.url,
 			timestamp: new Date().toISOString(),
 		});
@@ -39,13 +39,13 @@ export async function loader({ request, context }) {
 	}
 }
 
-export default function BooksRoot() {
-	const data = useLoaderData();
+/** @param {import("./+types/books").Route.ComponentProps} props */
+export default function BooksRoot({ loaderData: data }) {
 	const breadcrumbItems = [{ label: "All Books", value: null }];
 
 	return (
 		<>
-			<Breadcrumbs items={breadcrumbItems} onNavigate={() => {}} />
+			<Breadcrumbs items={breadcrumbItems} />
 
 			<div className="page-header">
 				<h1>My Library</h1>

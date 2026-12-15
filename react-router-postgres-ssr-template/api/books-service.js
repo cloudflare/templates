@@ -2,16 +2,16 @@ import postgres from "postgres";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { mockBooks } from "./lib/mockData.js";
 
-export class BooksService extends WorkerEntrypoint {
-	constructor(ctx, env) {
-		super(ctx, env);
-	}
+/** @import { Book } from "../app/types" */
 
+export class BooksService extends WorkerEntrypoint {
 	// Initialize database connection if available
 	async _initializeDatabase() {
-		if (this.env.HYPERDRIVE) {
+		/** @type {Env & { HYPERDRIVE?: Hyperdrive }} */
+		const env = this.env;
+		if (env.HYPERDRIVE) {
 			try {
-				const sql = postgres(this.env.HYPERDRIVE.connectionString, {
+				const sql = postgres(env.HYPERDRIVE.connectionString, {
 					max: 5,
 					fetch_types: false,
 				});
@@ -31,6 +31,7 @@ export class BooksService extends WorkerEntrypoint {
 	}
 
 	// RPC method: Get single book by ID
+	/** @param {string} bookId */
 	async getBook(bookId) {
 		console.log("[BooksService] getBook called", { bookId });
 
@@ -39,6 +40,7 @@ export class BooksService extends WorkerEntrypoint {
 		try {
 			if (dbAvailable && sql) {
 				// Database logic
+				/** @type {Book[]} */
 				const book = await sql`SELECT * FROM public.books WHERE id = ${bookId}`;
 
 				if (book.length === 0) {
@@ -86,6 +88,7 @@ export class BooksService extends WorkerEntrypoint {
 	}
 
 	// RPC method: Get related books data
+	/** @param {string} bookId */
 	async getRelatedBooks(bookId) {
 		console.log("[BooksService] getRelatedBooks called", { bookId });
 
@@ -94,6 +97,7 @@ export class BooksService extends WorkerEntrypoint {
 		try {
 			if (dbAvailable && sql) {
 				// Database logic
+				/** @type {Book[]} */
 				const book = await sql`SELECT * FROM public.books WHERE id = ${bookId}`;
 
 				if (book.length === 0) {
@@ -105,17 +109,20 @@ export class BooksService extends WorkerEntrypoint {
 
 				const bookGenre = book[0].genre;
 
+				/** @type {Book[]} */
 				const relatedBooks = await sql`
           SELECT * FROM public.books 
           WHERE genre = ${bookGenre} AND id != ${bookId}
           LIMIT 3`;
 
+				/** @type {{ genre: string | null; count: string }[]} */
 				const genreCounts = await sql`
           SELECT genre, COUNT(*) as count 
           FROM public.books 
           GROUP BY genre 
           ORDER BY count DESC`;
 
+				/** @type {Book[]} */
 				const recentBooks = await sql`
           SELECT * FROM public.books 
           WHERE id != ${bookId} 
@@ -163,6 +170,7 @@ export class BooksService extends WorkerEntrypoint {
 					.slice(0, 2);
 
 				// Generate mock genre counts
+				/** @type {Record<string, number>} */
 				const genres = {};
 				mockBooks.forEach((b) => {
 					genres[b.genre] = (genres[b.genre] || 0) + 1;
@@ -202,6 +210,7 @@ export class BooksService extends WorkerEntrypoint {
 	}
 
 	// RPC method: Get books list with optional filtering and sorting
+	/** @param {{ genre?: string | null; sort?: string | null }} options */
 	async getBooks(options = {}) {
 		const { genre, sort } = options;
 		console.log("[BooksService] getBooks called", { genre, sort });
@@ -211,6 +220,7 @@ export class BooksService extends WorkerEntrypoint {
 		try {
 			if (dbAvailable && sql) {
 				// Database logic
+				/** @type {postgres.PendingQuery<Book[]>} */
 				let query = sql`SELECT * FROM public.books`;
 
 				// Apply genre filter if provided
@@ -248,6 +258,7 @@ export class BooksService extends WorkerEntrypoint {
 				}
 
 				// Execute query
+				/** @type {Book[]} */
 				const results = await query;
 
 				console.log("[BooksService] Books found in database", {

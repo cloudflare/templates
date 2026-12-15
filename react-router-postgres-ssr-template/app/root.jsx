@@ -10,6 +10,7 @@ import indexStylesHref from "./index.css?url";
 // The Layout component is a special export for the root route.
 // It acts as your document's "app shell" for all route components, HydrateFallback, and ErrorBoundary
 // For more information, see https://reactrouter.com/explanation/special-files#layout-export
+/** @param {import("react").PropsWithChildren} props */
 export function Layout({ children }) {
 	return (
 		<html lang="en">
@@ -29,6 +30,7 @@ export function Layout({ children }) {
 
 // The top most error boundary for the app, rendered when your app throws an error
 // For more information, see https://reactrouter.com/start/framework/route-module#errorboundary
+/** @param {import("./+types/root").Route.ErrorBoundaryProps} props */
 export function ErrorBoundary({ error }) {
 	let message = "Oops!";
 	let details = "An unexpected error occurred.";

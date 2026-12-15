@@ -2,6 +2,13 @@ import { ServerRouter } from "react-router";
 import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 
+/**
+ * @param {Request} request
+ * @param {number} responseStatusCode
+ * @param {Headers} responseHeaders
+ * @param {import("react-router").EntryContext} routerContext
+ * @param {import("react-router").AppLoadContext} _loadContext
+ */
 export default async function handleRequest(
 	request,
 	responseStatusCode,

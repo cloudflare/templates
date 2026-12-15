@@ -35,6 +35,8 @@
 		"@cloudflare/vite-plugin": "1.52.1",
 		"@react-router/dev": "7.18.5",
 		"@types/node": "24.10.1",
+		"@types/react": "19.2.7",
+		"@types/react-dom": "19.2.3",
 		"autoprefixer": "10.4.22",
 		"hono": "4.11.1",
 		"postgres": "3.4.7",
@@ -62,7 +64,7 @@
 	"scripts": {
 		"build": "react-router build",
 		"cf-typegen": "wrangler types",
-		"check": "npm run build && wrangler deploy --dry-run && vp check",
+		"check": "npm run build && wrangler deploy --dry-run && npm run check:toolchain",
 		"check:toolchain": "react-router typegen && vp check",
 		"deploy": "wrangler deploy",
 		"dev": "react-router dev",
