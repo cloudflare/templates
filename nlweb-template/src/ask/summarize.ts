@@ -1,5 +1,6 @@
+import { errorMessage } from "./stream-wrapper";
 import type { StreamingWrapper } from "./stream-wrapper";
-import type { ResultBatch, MessageResponse } from "./types";
+import type { ResultBatch } from "./types";
 import { MODEL } from "../config";
 
 export const summarize = ({
@@ -12,7 +13,6 @@ export const summarize = ({
 	ai: Ai;
 }) => {
 	try {
-		// @ts-ignore
 		return ai.run(MODEL, {
 			stream: true,
 			messages: [
@@ -46,9 +46,21 @@ export const summarize = ({
 			],
 		});
 	} catch (error) {
-		throw new Error(`${MODEL}: ${(error as Error).message}`, { cause: error });
+		throw new Error(`${MODEL}: ${errorMessage(error)}`, { cause: error });
 	}
 };
+
+// This model uses the AI binding's generic return type. Check for a stream before reading.
+function hasStreamReader(
+	value: unknown,
+): value is { getReader(): ReadableStreamDefaultReader<unknown> } {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"getReader" in value &&
+		typeof value.getReader === "function"
+	);
+}
 
 export const summarizeStreaming = async ({
 	query,
@@ -67,63 +79,61 @@ export const summarizeStreaming = async ({
 		ai,
 	});
 
+	if (!hasStreamReader(aiStream)) {
+		throw new TypeError("Expected a Workers AI response stream.");
+	}
 	const reader = aiStream.getReader();
 	const decoder = new TextDecoder();
-	let buffer: any = "";
+	let buffer = "";
+
+	const processLine = async (line: string, final = false) => {
+		if (!line.startsWith("data: ") || line.trimEnd() === "data: [DONE]") {
+			return;
+		}
+
+		let data: unknown;
+		try {
+			data = JSON.parse(line.slice(6));
+		} catch (error) {
+			// Ignore malformed events but flag a truncated final payload.
+			if (final) {
+				console.warn("Error parsing final buffer:", error);
+			}
+			return;
+		}
+
+		if (
+			data &&
+			typeof data === "object" &&
+			"response" in data &&
+			typeof data.response === "string" &&
+			data.response
+		) {
+			await stream?.writeStream({
+				message_type: "summary",
+				message: data.response,
+				query_id: "",
+			});
+		}
+	};
 
 	while (true) {
 		const { done, value } = await reader.read();
 		if (done) {
 			break;
 		}
-
+		if (!ArrayBuffer.isView(value)) {
+			throw new TypeError("Expected a Workers AI byte chunk.");
+		}
 		buffer += decoder.decode(value, { stream: true });
 		const lines = buffer.split("\n");
-		buffer = lines.pop(); // Keep last line as it may be incomplete
+		buffer = lines.pop() ?? ""; // Keep last line as it may be incomplete
 
 		for (const line of lines) {
-			if (line.startsWith("data: ")) {
-				try {
-					const data = JSON.parse(line.slice(6));
-					if (data.response) {
-						await stream?.writeStream({
-							message_type: "summary",
-							message: data.response,
-							query_id: "",
-						} satisfies MessageResponse);
-					}
-				} catch {}
-			}
+			await processLine(line);
 		}
 	}
 
-	// Process any remaining buffer
-	if (buffer.startsWith("data: ")) {
-		try {
-			const data = JSON.parse(buffer.slice(6));
-			if (data.response) {
-				await stream?.writeStream({
-					message_type: "summary",
-					message: data.response,
-					query_id: "",
-				} satisfies MessageResponse);
-			}
-		} catch (error) {
-			console.warn("Error parsing final buffer:", error);
-		}
-	}
-
-	try {
-	} catch (error) {
-		await stream?.writeStream({
-			message_type: "error",
-			message: (error as Error).message,
-		});
-		await stream?.writeStream({
-			message_type: "summary",
-			message: (error as Error).message,
-			query_id: "",
-		});
-		console.error((error as Error).message);
-	}
+	// The final event may not have a trailing newline.
+	await processLine(buffer + decoder.decode(), true);
 };

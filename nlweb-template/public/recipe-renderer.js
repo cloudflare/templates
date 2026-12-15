@@ -90,14 +90,13 @@ export class RecipeRenderer {
 		// Add rating as stars
 		if (schema.aggregateRating) {
 			let rating = 0;
-			let reviewCount = 0;
 
 			// Safe data handling for rating value
 			if (schema.aggregateRating.ratingValue !== undefined) {
 				const ratingValue = Number.parseFloat(
 					schema.aggregateRating.ratingValue,
 				);
-				if (!isNaN(ratingValue)) {
+				if (!Number.isNaN(ratingValue)) {
 					rating = ratingValue;
 				}
 			}
@@ -114,12 +113,12 @@ export class RecipeRenderer {
 					schema.aggregateRating.ratingCount,
 					10,
 				);
-				if (!isNaN(parsedCount)) {
+				if (!Number.isNaN(parsedCount)) {
 					ratingObjectCount = parsedCount;
 				}
 			}
 
-			reviewCount = Math.max(reviewArrayCount, ratingObjectCount);
+			const reviewCount = Math.max(reviewArrayCount, ratingObjectCount);
 
 			const ratingDiv = document.createElement("div");
 			ratingDiv.className = "recipe-rating";

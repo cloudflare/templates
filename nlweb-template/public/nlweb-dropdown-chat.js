@@ -26,7 +26,11 @@ export class NLWebDropdownChat {
 			sessionStorage.setItem("nlweb-endpoint", config.endpoint);
 		}
 
-		this.init();
+		this.init().catch(
+			/** @param {unknown} error */ (error) => {
+				console.error("Error initializing dropdown chat:", error);
+			},
+		);
 	}
 
 	async init() {

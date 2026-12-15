@@ -1,6 +1,7 @@
 import { McpAgent } from "agents/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { generateMode } from "./ask/types";
 import { handleDefault } from "./ask";
 
 export class NLWebMcp extends McpAgent<Env> {
@@ -13,13 +14,11 @@ export class NLWebMcp extends McpAgent<Env> {
 			{
 				query: z.string(),
 				// sites: z.array(z.string()).optional(),
-				generate_mode: z
-					.enum(["list", "summarize", "generate", "none"])
-					.optional()
-					.default("list"),
+				generate_mode: generateMode.optional().default("list"),
 			},
 			async ({ query, generate_mode }) => {
-				if (!this.props.ragId || typeof this.props.ragId !== "string") {
+				const ragId = this.props?.ragId;
+				if (!ragId || typeof ragId !== "string") {
 					return {
 						content: [{ type: "text", text: "Missing rag id" }],
 						isError: true,
@@ -27,7 +26,7 @@ export class NLWebMcp extends McpAgent<Env> {
 				}
 
 				const res = await handleDefault(
-					this.env.AI.autorag(this.props.ragId),
+					this.env.AI.autorag(ragId),
 					{ query, generate_mode },
 					this.env,
 				);

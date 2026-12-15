@@ -42,17 +42,19 @@ export class MapDisplay {
 		}
 
 		// Check if Google Maps API is loaded
-		if (typeof google === "undefined" || !google.maps) {
+		if (!window.google?.maps) {
 			//console.log('Google Maps API not loaded, loading now...');
 			this.loadGoogleMapsAPI(apiKey)
 				.then(() => {
 					this.createMap(mapDiv, locations);
 				})
-				.catch((error) => {
-					console.error("Failed to load Google Maps API:", error);
-					// Fallback to showing location list
-					this.showLocationList(mapDiv, locations);
-				});
+				.catch(
+					/** @param {unknown} error */ (error) => {
+						console.error("Failed to load Google Maps API:", error);
+						// Fallback to showing location list
+						this.showLocationList(mapDiv, locations);
+					},
+				);
 		} else {
 			this.createMap(mapDiv, locations);
 		}
@@ -69,7 +71,7 @@ export class MapDisplay {
 			if (window.googleMapsAPILoading) {
 				// Wait for existing load to complete
 				const checkInterval = setInterval(() => {
-					if (typeof google !== "undefined" && google.maps) {
+					if (window.google?.maps) {
 						clearInterval(checkInterval);
 						resolve();
 					}
@@ -108,15 +110,15 @@ export class MapDisplay {
 		//console.log('=== createMap Called ===');
 
 		// Initialize the map
-		const map = new google.maps.Map(mapDiv, {
+		const map = new window.google.maps.Map(mapDiv, {
 			zoom: 10,
 			center: { lat: 0, lng: 0 }, // Will be updated based on markers
 			mapTypeId: "roadmap",
 		});
 
 		// Geocoding service to convert addresses to coordinates
-		const geocoder = new google.maps.Geocoder();
-		const bounds = new google.maps.LatLngBounds();
+		const geocoder = new window.google.maps.Geocoder();
+		const bounds = new window.google.maps.LatLngBounds();
 		const markers = [];
 		let geocodedCount = 0;
 
@@ -137,7 +139,7 @@ export class MapDisplay {
 						const position = results[0].geometry.location;
 
 						// Create marker
-						const marker = new google.maps.Marker({
+						const marker = new window.google.maps.Marker({
 							position,
 							map,
 							title: location.title,
@@ -149,7 +151,7 @@ export class MapDisplay {
 						});
 
 						// Create info window
-						const infoWindow = new google.maps.InfoWindow({
+						const infoWindow = new window.google.maps.InfoWindow({
 							content: `
                 <div style="padding: 5px;">
                   <h4 style="margin: 0 0 5px 0; color: #333;">${location.title}</h4>

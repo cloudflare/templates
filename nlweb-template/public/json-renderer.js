@@ -5,7 +5,7 @@ export class JsonRenderer {
 	/**
 	 * Creates a new JsonRenderer instance
 	 *
-	 * @param {Object} options - Configuration options
+	 * @param {{ colorize?: boolean }} options - Configuration options
 	 */
 	constructor(options = {}) {
 		this.options = {

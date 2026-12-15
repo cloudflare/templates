@@ -28,7 +28,18 @@ export default defineConfig({
 					"src/ask/index.ts",
 					"src/ask/summarize.ts",
 				],
-				rules: { "no-console": ["error", { allow: ["log", "warn", "error"] }] },
+				rules: { "no-console": ["error", { allow: ["warn", "error"] }] },
+			},
+			{
+				// Browser chat modules report load errors and fallback warnings.
+				files: [
+					"public/conversation-manager.js",
+					"public/display_map.js",
+					"public/fp-chat-interface.js",
+					"public/fp-chat-interface-snippet.js",
+					"public/nlweb-dropdown-chat.js",
+				],
+				rules: { "no-console": ["error", { allow: ["warn", "error"] }] },
 			},
 		],
 		ignorePatterns: [

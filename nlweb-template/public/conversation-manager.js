@@ -117,19 +117,19 @@ class ConversationManager {
 			const conversation = conversationMap.get(threadId);
 			const timestamp = new Date(entry.timestamp).getTime();
 
-			// Add user message
-			conversation.messages.push({
-				content: entry.user_prompt,
-				type: "user",
-				timestamp,
-			});
-
-			// Add assistant message
-			conversation.messages.push({
-				content: entry.response,
-				type: "assistant",
-				timestamp: timestamp + 1,
-			});
+			// Add the user prompt and assistant response
+			conversation.messages.push(
+				{
+					content: entry.user_prompt,
+					type: "user",
+					timestamp,
+				},
+				{
+					content: entry.response,
+					type: "assistant",
+					timestamp: timestamp + 1,
+				},
+			);
 
 			// Update conversation timestamp to latest message
 			if (timestamp > conversation.timestamp) {

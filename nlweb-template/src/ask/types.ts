@@ -1,9 +1,20 @@
-export type Params = {
-	query?: string;
+import { z } from "zod";
+
+export const generateMode = z.enum(["list", "summarize", "generate", "none"]);
+
+// Query strings and forms send prev as text; JSON may supply the array directly.
+export const askParams = z.object({
+	query: z.string().optional().catch(undefined),
+	generate_mode: generateMode.optional().catch(undefined),
+	streaming: z.enum(["true", "false"]).optional().catch(undefined),
+	prev: z
+		.union([z.string(), z.array(z.string())])
+		.optional()
+		.catch(undefined),
+});
+
+export type Params = z.infer<typeof askParams> & {
 	site?: string | Array<string>;
-	generate_mode?: "list" | "summarize" | "generate" | "none";
-	streaming?: "true" | "false";
-	prev?: Array<string>;
 	last_ans?: Array<{ title: string; url: string }>;
 	item_to_remember?: string;
 	model?: string;
@@ -37,9 +48,9 @@ export type MessageResponse = {
 	message?: string;
 	license?: string;
 	content?: string;
-	results?: Array<any>;
+	results?: ResultBatch["results"];
 	answer?: string;
-	items?: Array<any>;
+	items?: Array<unknown>;
 	html?: string;
 	locations?: Array<{ title: string; address: string }>;
 };
@@ -64,22 +75,21 @@ export type ResultBatch = {
 		siteUrl?: string;
 		score?: number;
 		description?: string;
-		schema_object?: any;
+		schema_object?: {
+			"@context": string;
+			"@type": string;
+			"@id": string;
+			name: string;
+			brand: { "@type": string; name: string };
+			description: string;
+			image?: unknown;
+		};
 		ranking_type?: string;
 	}>;
 	query_id?: string;
 };
 export type ResultMap = {
 	message_type: "results_map";
-	results: Array<{
-		url?: string;
-		name?: string;
-		site?: string;
-		siteUrl?: string;
-		score?: number;
-		description?: string;
-		schema_object?: any;
-		ranking_type?: string;
-	}>;
+	results: ResultBatch["results"];
 	query_id?: string;
 };
