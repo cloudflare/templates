@@ -3,12 +3,7 @@ import { createRequestHandler } from "react-router";
 import { apiRoutes } from "./api";
 import { queueConsumer } from "./queue";
 
-type Env = {
-	AI: Ai;
-	AEO_KV: KVNamespace;
-	BRAND_VISIBILITY_QUEUE: Queue;
-	TARGET_DOMAIN: string;
-};
+import type { Env } from "./data";
 
 const app = new Hono<{ Bindings: Env }>();
 

@@ -39,11 +39,12 @@ export function Badge({
 	);
 }
 
+function isBadgeVariant(value: string): value is BadgeVariant {
+	return Object.hasOwn(variants, value);
+}
+
 export function providerBadgeVariant(provider: string): BadgeVariant {
-	if (provider in variants) {
-		return provider as BadgeVariant;
-	}
-	return "category";
+	return isBadgeVariant(provider) ? provider : "category";
 }
 
 export function providerLabel(provider: string): string {

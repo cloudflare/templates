@@ -1,3 +1,6 @@
+import { citationText } from "../../src/ai";
+import { getSite, getIndex, getPrompts } from "../../workers/data";
+import type { TestRun } from "../../workers/data";
 import { useRevalidator, useSearchParams } from "react-router";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import type { Route } from "./+types/results";
@@ -17,16 +20,8 @@ import {
 
 const PAGE_SIZE = 20;
 
-type TestStatus = {
-	completed: number;
-	total: number;
-	status: "running" | "complete";
-};
-
-type TestStart = {
-	id: string;
-	total: number;
-};
+type TestStatus = Pick<TestRun, "completed" | "total" | "status">;
+type TestStart = Pick<TestRun, "id" | "total">;
 
 type ApiError = {
 	error?: string;
@@ -38,54 +33,44 @@ export function meta() {
 
 export async function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
-	const sites = ((await env.AEO_KV.get("sites", "json")) as Array<any>) ?? [];
-	const url = new URL(request.url);
-	const siteParam = url.searchParams.get("site");
-	const site = siteParam
-		? sites.find((s: any) => s.domain === siteParam)
-		: sites[0];
+	const site = await getSite(env, request);
 	if (!site) {
 		return { site: null, latest: null, prompts: [], models: [] };
 	}
-	const history =
-		((await env.AEO_KV.get(
-			`site:${site.domain}:results`,
-			"json",
-		)) as Array<any>) ?? [];
-	let latest = null;
-	if (history.length) {
-		latest = await env.AEO_KV.get(`test:${history[0].id}`, "json");
-	}
+	const history = await getIndex(env, site.domain);
+	const latest = history.length
+		? await env.AEO_KV.get<TestRun & { timestamp?: string }>(
+				`test:${history[0].id}`,
+				"json",
+			)
+		: null;
 
 	// Fetch prompts and models for validation
-	const prompts =
-		((await env.AEO_KV.get(
-			`site:${site.domain}:prompts`,
-			"json",
-		)) as Array<any>) ?? [];
+	const prompts = await getPrompts(env, site.domain);
 	const models =
-		((await env.AEO_KV.get(
+		(await env.AEO_KV.get<Array<string>>(
 			`site:${site.domain}:models`,
 			"json",
-		)) as Array<any>) ?? [];
+		)) ?? [];
 
 	return { site, latest, prompts, models };
 }
 
 export default function Results({ loaderData }: Route.ComponentProps) {
-	const { site, latest, prompts = [], models = [] } = loaderData;
+	const { site, latest, prompts, models } = loaderData;
 	const revalidator = useRevalidator();
 	const [searchParams, setSearchParams] = useSearchParams();
-	const [testing, setTesting] = useState(false);
+	const [activeTestId, setActiveTestId] = useState(() =>
+		searchParams.get("testId"),
+	);
+	const [testing, setTesting] = useState(Boolean(activeTestId));
 	const [progress, setProgress] = useState({ completed: 0, total: 0 });
-	const [activeTestId, setActiveTestId] = useState<string | null>(null);
 	const [page, setPage] = useState(0);
 	const [modelFilter, setModelFilter] = useState("all");
 	const [promptFilter, setPromptFilter] = useState("all");
 
-	const citations: Array<any> = (latest as any)?.citations ?? [];
-	const testTimestamp =
-		(latest as any)?.startedAt ?? (latest as any)?.timestamp ?? null;
+	const citations = useMemo(() => latest?.citations ?? [], [latest]);
+	const testTimestamp = latest?.startedAt ?? latest?.timestamp ?? null;
 
 	const uniqueModels = useMemo(
 		() => [...new Set(citations.map((c) => c.model))],
@@ -109,27 +94,14 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 	const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
 	const paginated = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
-	// Reset page when filters change
+	// Remove the initial test ID from the URL once polling has picked it up.
 	useEffect(() => {
-		setPage(0);
-	}, [modelFilter, promptFilter]);
-
-	// Pick up testId from URL
-	useEffect(() => {
-		const testId = searchParams.get("testId");
-		if (testId) {
-			setActiveTestId(testId);
-			setTesting(true);
-			setSearchParams(
-				(prev) => {
-					const p = new URLSearchParams(prev);
-					p.delete("testId");
-					return p;
-				},
-				{ replace: true },
-			);
+		if (activeTestId && searchParams.get("testId") === activeTestId) {
+			const params = new URLSearchParams(searchParams);
+			params.delete("testId");
+			setSearchParams(params, { replace: true });
 		}
-	}, []);
+	}, [activeTestId, searchParams, setSearchParams]);
 
 	// Poll active test every 3s
 	useEffect(() => {
@@ -139,11 +111,16 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 		let cancelled = false;
 		const poll = async () => {
 			while (!cancelled) {
-				await new Promise((r) => setTimeout(r, 3000));
+				await new Promise<void>((resolve) => {
+					setTimeout(resolve, 3000);
+				});
+				if (cancelled) {
+					break;
+				}
 				try {
-					const s = (await fetch(`/api/tests/${activeTestId}/status`).then(
-						(r) => r.json(),
-					)) as TestStatus;
+					const s = await fetch(`/api/tests/${activeTestId}/status`).then((r) =>
+						r.json<TestStatus>(),
+					);
 					if (cancelled) {
 						break;
 					}
@@ -151,7 +128,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 					if (s.status === "complete") {
 						setTesting(false);
 						setActiveTestId(null);
-						revalidator.revalidate();
+						await revalidator.revalidate();
 						break;
 					}
 				} catch {
@@ -159,17 +136,13 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 				}
 			}
 		};
-		poll();
+		void poll();
 		return () => {
 			cancelled = true;
 		};
 	}, [activeTestId, testing, revalidator]);
 
-	const activePrompts = useMemo(
-		() => (Array.isArray(prompts) ? prompts.filter((p: any) => p.active) : []),
-		[prompts],
-	);
-	const hasActivePrompts = activePrompts.length > 0;
+	const hasActivePrompts = prompts.some((prompt) => prompt.active);
 	const hasEnabledModels = Array.isArray(models) && models.length > 0;
 	const canRunTest = hasActivePrompts && hasEnabledModels;
 
@@ -178,16 +151,9 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 			return;
 		}
 
-		// Re-check conditions at runtime
-		const activePromptsCheck = Array.isArray(prompts)
-			? prompts.filter((p: any) => p.active)
-			: [];
-		const hasPromptsCheck = activePromptsCheck.length > 0;
-		const hasModelsCheck = Array.isArray(models) && models.length > 0;
-
-		if (!hasPromptsCheck || !hasModelsCheck) {
+		if (!canRunTest) {
 			alert(
-				!hasPromptsCheck
+				!hasActivePrompts
 					? "Please add and activate at least one prompt before running a test."
 					: "Please enable at least one model before running a test.",
 			);
@@ -203,23 +169,22 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 					method: "POST",
 				},
 			);
-			const data = (await response.json()) as TestStart | ApiError;
-
 			if (!response.ok) {
-				const errorMsg = (data as ApiError).error || "Failed to start test";
+				const data = await response.json<ApiError>();
+				const errorMsg = data.error || "Failed to start test";
 				alert(errorMsg);
 				setTesting(false);
 				return;
 			}
 
-			const run = data as TestStart;
+			const run = await response.json<TestStart>();
 			setActiveTestId(run.id);
 			setProgress({ completed: 0, total: run.total });
 		} catch (error) {
 			alert(error instanceof Error ? error.message : "Test failed");
 			setTesting(false);
 		}
-	}, [site, prompts, models]);
+	}, [site, canRunTest, hasActivePrompts]);
 
 	const deleteSite = useCallback(async () => {
 		if (!site) {
@@ -249,10 +214,6 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 		const header = "Date,Model,Prompt,Mentioned,Response\n";
 		const rows = filtered
 			.map((c) => {
-				const esc = (s: string) =>
-					s.includes(",") || s.includes('"') || s.includes("\n")
-						? `"${s.replaceAll('"', '""')}"`
-						: s;
 				return [
 					testTimestamp ?? "",
 					c.model,
@@ -279,7 +240,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 				actions={
 					<>
 						<Button
-							onClick={runTest}
+							onClick={() => void runTest()}
 							loading={testing}
 							disabled={!canRunTest || testing}
 							title={
@@ -295,7 +256,9 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 						</Button>
 						<Button
 							variant="ghost"
-							onClick={deleteSite}
+							onClick={() => {
+								deleteSite().catch(reportError);
+							}}
 							icon={<TrashIcon size={14} />}
 							className="text-neutral-400 hover:text-red-600"
 						>
@@ -384,13 +347,19 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 						>
 							<FilterSelect
 								value={modelFilter}
-								onChange={setModelFilter}
+								onChange={(value) => {
+									setModelFilter(value);
+									setPage(0);
+								}}
 								placeholder="Model"
 								options={uniqueModels.map((m) => ({ value: m, label: m }))}
 							/>
 							<FilterSelect
 								value={promptFilter}
-								onChange={setPromptFilter}
+								onChange={(value) => {
+									setPromptFilter(value);
+									setPage(0);
+								}}
 								placeholder="Prompt"
 								options={uniquePrompts.map((p) => ({
 									value: p,
@@ -399,9 +368,11 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 							/>
 							{hasFilters && (
 								<button
+									type="button"
 									onClick={() => {
 										setModelFilter("all");
 										setPromptFilter("all");
+										setPage(0);
 									}}
 									className="text-[13px] text-neutral-500 hover:text-neutral-900 cursor-pointer transition-colors"
 								>
@@ -432,7 +403,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 										</tr>
 									</Thead>
 									<tbody>
-										{paginated.map((c: any, i: number) => (
+										{paginated.map((c, i) => (
 											<Tr key={i}>
 												<Td className="text-neutral-500 text-xs whitespace-nowrap">
 													{testTimestamp
@@ -469,6 +440,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 										</span>
 										<div className="flex items-center gap-1">
 											<button
+												type="button"
 												onClick={() => setPage((p) => Math.max(0, p - 1))}
 												disabled={page === 0}
 												className="w-8 h-8 flex items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -477,6 +449,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 											</button>
 											{Array.from({ length: totalPages }, (_, i) => (
 												<button
+													type="button"
 													key={i}
 													onClick={() => setPage(i)}
 													className={`w-8 h-8 flex items-center justify-center rounded-md text-[13px] font-medium transition-colors ${i === page ? "bg-brand text-white" : "text-neutral-600 hover:bg-neutral-100"}`}
@@ -485,6 +458,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 												</button>
 											))}
 											<button
+												type="button"
 												onClick={() =>
 													setPage((p) => Math.min(totalPages - 1, p + 1))
 												}
@@ -503,8 +477,8 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 					<Card>
 						<CardBody>
 							<div className="py-12 text-center text-neutral-500 text-[13px]">
-								No results yet. Click "Run test" to analyze AI visibility for{" "}
-								{site.domain}.
+								No results yet. Click &quot;Run test&quot; to analyze AI
+								visibility for {site.domain}.
 							</div>
 						</CardBody>
 					</Card>
@@ -549,6 +523,11 @@ function FilterSelect({
 	);
 }
 
+const esc = (s: string) =>
+	s.includes(",") || s.includes('"') || s.includes("\n")
+		? `"${s.replaceAll('"', '""')}"`
+		: s;
+
 function cleanResponse(text: string | undefined): string {
 	if (!text) {
 		return "";
@@ -556,16 +535,7 @@ function cleanResponse(text: string | undefined): string {
 	let s = text;
 	if (s.startsWith("{") || s.startsWith("[")) {
 		try {
-			const parsed = JSON.parse(s);
-			if (parsed.choices?.[0]?.message?.content) {
-				s = parsed.choices[0].message.content;
-			} else if (parsed.choices?.[0]?.message?.reasoning_content) {
-				s = parsed.choices[0].message.reasoning_content;
-			} else if (parsed.candidates?.[0]?.content?.parts?.[0]?.text) {
-				s = parsed.candidates[0].content.parts[0].text;
-			} else if (parsed.response) {
-				s = parsed.response;
-			}
+			s = citationText(JSON.parse(s)) || s;
 		} catch {
 			/* use as-is */
 		}

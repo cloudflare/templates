@@ -1,5 +1,5 @@
+import { getSite, getEnabledModels } from "../../workers/data";
 import { useRevalidator } from "react-router";
-import { useCallback } from "react";
 import type { Route } from "./+types/models";
 import { PageHeader, PageBody } from "~/components/page";
 import { Card, CardHeader, CardBody } from "~/components/card";
@@ -14,22 +14,11 @@ export function meta() {
 
 export async function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
-	const sites = ((await env.AEO_KV.get("sites", "json")) as Array<any>) ?? [];
-	const url = new URL(request.url);
-	const siteParam = url.searchParams.get("site");
-	const site = siteParam
-		? sites.find((s: any) => s.domain === siteParam)
-		: sites[0];
-
+	const site = await getSite(env, request);
 	const { MODELS } = await import("../../src/config");
-	let enabled: Array<string> = MODELS.map((m) => m.id);
-	if (site) {
-		const raw = await env.AEO_KV.get(`site:${site.domain}:models`, "json");
-		if (raw && Array.isArray(raw) && raw.length) {
-			enabled = raw as Array<string>;
-		}
-	}
-
+	const enabled = site
+		? await getEnabledModels(env, site.domain)
+		: MODELS.map((m) => m.id);
 	return {
 		site,
 		models: MODELS.map((m) => ({
@@ -49,23 +38,20 @@ export default function Models({ loaderData }: Route.ComponentProps) {
 		return <NoSiteSelected />;
 	}
 
-	const toggleModel = useCallback(
-		async (modelId: string, checked: boolean) => {
-			let newEnabled = [...enabled];
-			if (checked && !newEnabled.includes(modelId)) {
-				newEnabled.push(modelId);
-			} else {
-				newEnabled = newEnabled.filter((id) => id !== modelId);
-			}
-			await fetch(`/api/sites/${encodeURIComponent(site.domain)}/models`, {
-				method: "PUT",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ models: newEnabled }),
-			});
-			revalidator.revalidate();
-		},
-		[site, enabled, revalidator],
-	);
+	const toggleModel = async (modelId: string, checked: boolean) => {
+		let newEnabled = [...enabled];
+		if (checked && !newEnabled.includes(modelId)) {
+			newEnabled.push(modelId);
+		} else {
+			newEnabled = newEnabled.filter((id) => id !== modelId);
+		}
+		await fetch(`/api/sites/${encodeURIComponent(site.domain)}/models`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ models: newEnabled }),
+		});
+		await revalidator.revalidate();
+	};
 
 	return (
 		<>
@@ -83,7 +69,7 @@ export default function Models({ loaderData }: Route.ComponentProps) {
 						<a
 							href="https://dash.cloudflare.com/?to=/:account/ai/ai-gateway"
 							target="_blank"
-							rel="noopener"
+							rel="noopener noreferrer"
 							className="underline"
 						>
 							AI Gateway Unified Billing
@@ -118,7 +104,11 @@ export default function Models({ loaderData }: Route.ComponentProps) {
 											<input
 												type="checkbox"
 												checked={enabled.includes(m.id)}
-												onChange={(e) => toggleModel(m.id, e.target.checked)}
+												onChange={(e) => {
+													toggleModel(m.id, e.target.checked).catch(
+														reportError,
+													);
+												}}
 												className="w-4 h-4 accent-brand cursor-pointer"
 											/>
 										</Td>

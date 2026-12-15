@@ -3,56 +3,11 @@
  * All models run through AI Gateway Unified Billing.
  */
 import { Hono } from "hono";
+import type { Context } from "hono";
 import { MODELS, RETENTION_DAYS, SETUP_MODEL } from "../src/config";
-
-// ── Types ──────────────────────────────────────────────────────────────────
-
-type Env = {
-	AI: Ai;
-	AEO_KV: KVNamespace;
-	BRAND_VISIBILITY_QUEUE: Queue;
-	TARGET_DOMAIN: string;
-};
-
-type Site = {
-	domain: string;
-	brandName?: string;
-	competitors?: Array<string>;
-	description?: string;
-	addedAt: string;
-};
-
-type IndexEntry = {
-	id: string;
-	timestamp: string;
-	rate: number;
-	modelCount: number;
-};
-
-type TestRun = {
-	id: string;
-	domain: string;
-	startedAt: string;
-	status: "running" | "complete";
-	total: number;
-	completed: number;
-	citations: Array<Citation>;
-	summary?: { total: number; mentioned: number; rate: number };
-};
-
-type Citation = {
-	model: string;
-	provider: string;
-	prompt: string;
-	mentioned: boolean;
-	excerpt: string | null;
-	response: string;
-};
-
-type Prompt = {
-	text: string;
-	active: boolean;
-};
+import { asList, extractAIText } from "../src/ai";
+import { getSites, getPrompts, getEnabledModels, getIndex } from "./data";
+import type { Env, Prompt, TestRun, Citation } from "./data";
 
 export type QueueJob = {
 	testId: string;
@@ -239,10 +194,7 @@ apiRoutes.post("/sites/:domain/test", async (c) => {
 
 apiRoutes.get("/tests/:id/status", async (c) => {
 	const testId = c.req.param("id");
-	const run = (await c.env.AEO_KV.get(
-		`test:${testId}`,
-		"json",
-	)) as TestRun | null;
+	const run = await c.env.AEO_KV.get<TestRun>(`test:${testId}`, "json");
 	if (!run) {
 		return c.json({ error: "Not found" }, 404);
 	}
@@ -251,7 +203,7 @@ apiRoutes.get("/tests/:id/status", async (c) => {
 	const list = await c.env.AEO_KV.list({ prefix: `test:${testId}:cite:` });
 	const citations: Array<Citation> = [];
 	for (const key of list.keys) {
-		const cite = (await c.env.AEO_KV.get(key.name, "json")) as Citation | null;
+		const cite = await c.env.AEO_KV.get<Citation>(key.name, "json");
 		if (cite) {
 			citations.push(cite);
 		}
@@ -276,8 +228,7 @@ apiRoutes.get("/tests/:id/status", async (c) => {
 		});
 
 		// Update site results index
-		const raw = await c.env.AEO_KV.get(`site:${run.domain}:results`, "json");
-		const index = (raw as Array<IndexEntry>) ?? [];
+		const index = await getIndex(c.env, run.domain);
 		index.unshift({
 			id: run.id,
 			timestamp: run.startedAt,
@@ -309,10 +260,7 @@ apiRoutes.get("/sites/:domain/results", async (c) => {
 
 apiRoutes.get("/results/:id/csv", async (c) => {
 	const testId = c.req.param("id");
-	const run = (await c.env.AEO_KV.get(
-		`test:${testId}`,
-		"json",
-	)) as TestRun | null;
+	const run = await c.env.AEO_KV.get<TestRun>(`test:${testId}`, "json");
 	if (!run) {
 		return c.json({ error: "Not found" }, 404);
 	}
@@ -321,10 +269,7 @@ apiRoutes.get("/results/:id/csv", async (c) => {
 	if (!run.citations?.length) {
 		const list = await c.env.AEO_KV.list({ prefix: `test:${testId}:cite:` });
 		for (const key of list.keys) {
-			const cite = (await c.env.AEO_KV.get(
-				key.name,
-				"json",
-			)) as Citation | null;
+			const cite = await c.env.AEO_KV.get<Citation>(key.name, "json");
 			if (cite) {
 				run.citations.push(cite);
 			}
@@ -355,10 +300,7 @@ apiRoutes.get("/results/:id/csv", async (c) => {
 
 apiRoutes.get("/results/:id", async (c) => {
 	const testId = c.req.param("id");
-	const run = (await c.env.AEO_KV.get(
-		`test:${testId}`,
-		"json",
-	)) as TestRun | null;
+	const run = await c.env.AEO_KV.get<TestRun>(`test:${testId}`, "json");
 	if (!run) {
 		return c.json({ error: "Not found" }, 404);
 	}
@@ -366,10 +308,7 @@ apiRoutes.get("/results/:id", async (c) => {
 	if (!run.citations?.length && run.status === "complete") {
 		const list = await c.env.AEO_KV.list({ prefix: `test:${testId}:cite:` });
 		for (const key of list.keys) {
-			const cite = (await c.env.AEO_KV.get(
-				key.name,
-				"json",
-			)) as Citation | null;
+			const cite = await c.env.AEO_KV.get<Citation>(key.name, "json");
 			if (cite) {
 				run.citations.push(cite);
 			}
@@ -421,43 +360,6 @@ function csvE(s: string): string {
 	return s;
 }
 
-async function getSites(env: Env): Promise<Array<Site>> {
-	return ((await env.AEO_KV.get("sites", "json")) as Array<Site>) ?? [];
-}
-
-async function getPrompts(env: Env, domain: string): Promise<Array<Prompt>> {
-	const raw = await env.AEO_KV.get(`site:${domain}:prompts`, "json");
-	if (!raw) {
-		return [];
-	}
-
-	if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === "string") {
-		return (raw as Array<string>).map((text) => ({ text, active: true }));
-	}
-
-	return (raw as Array<Prompt>) ?? [];
-}
-
-async function getIndex(env: Env, domain: string): Promise<Array<IndexEntry>> {
-	return (
-		((await env.AEO_KV.get(
-			`site:${domain}:results`,
-			"json",
-		)) as Array<IndexEntry>) ?? []
-	);
-}
-
-async function getEnabledModels(
-	env: Env,
-	domain: string,
-): Promise<Array<string>> {
-	const raw = await env.AEO_KV.get(`site:${domain}:models`, "json");
-	if (raw && Array.isArray(raw) && raw.length) {
-		return raw as Array<string>;
-	}
-	return MODELS.map((m) => m.id);
-}
-
 // ── Setup endpoint ─────────────────────────────────────────────────────────
 
 async function handleSetup(
@@ -465,7 +367,7 @@ async function handleSetup(
 	domain: string,
 	brandName: string,
 	competitors: string,
-	c: any,
+	c: Context<{ Bindings: Env }>,
 ) {
 	let siteContent = "";
 	let fetchError = "";
@@ -499,15 +401,18 @@ async function handleSetup(
 				"";
 
 			const headings = [...html.matchAll(/<h[1-3][^>]*>([^<]+)<\/h[1-3]>/gi)]
-				.map((m) => m[1].trim())
-				.filter((h) => h.length > 3 && h.length < 200)
+				.flatMap((m) => {
+					const h = m[1].trim();
+					return h.length > 3 && h.length < 200 ? [h] : [];
+				})
 				.slice(0, 15);
 
 			const navLinks = [
 				...html.matchAll(/<a[^>]+href=["'][^"']*["'][^>]*>([^<]{3,60})<\/a>/gi),
-			]
-				.map((m) => m[1].trim())
-				.filter((l) => !l.includes("<") && l.length > 3);
+			].flatMap((m) => {
+				const link = m[1].trim();
+				return !link.includes("<") && link.length > 3 ? [link] : [];
+			});
 			const uniqueNav = [...new Set(navLinks)].slice(0, 20);
 
 			const keywords = html.match(
@@ -593,7 +498,7 @@ Respond with ONLY valid JSON:
 
 	try {
 		const response = await env.AI.run(
-			SETUP_MODEL as Parameters<Ai["run"]>[0],
+			SETUP_MODEL,
 			{ messages: [{ role: "user", content: prompt }], max_tokens: 1024 },
 			{ gateway: { id: "default" } },
 		);
@@ -604,13 +509,13 @@ Respond with ONLY valid JSON:
 			.replaceAll(/```\s*/g, "")
 			.trim();
 
-		const s = cleaned.search(/[{\[]/);
+		const s = cleaned.search(/[{[]/);
 		const e = Math.max(cleaned.lastIndexOf("}"), cleaned.lastIndexOf("]"));
 		if (s >= 0 && e > s) {
 			cleaned = cleaned.slice(s, e + 1);
 		}
 
-		let parsed: any;
+		let parsed: unknown;
 		try {
 			parsed = JSON.parse(cleaned);
 		} catch {
@@ -648,24 +553,37 @@ Respond with ONLY valid JSON:
 			};
 		}
 
-		if (!Array.isArray(parsed.prompts)) {
-			parsed.prompts = [];
+		if (!parsed || typeof parsed !== "object") {
+			throw new Error("Expected setup response object");
 		}
-		parsed.prompts = parsed.prompts
-			.map((p: any) =>
-				typeof p === "string"
-					? { text: p, tag: "Category" }
-					: p && p.text
-						? { text: p.text, tag: p.tag || "Category" }
-						: null,
-			)
-			.filter((p: any) => p && p.text.length > 5)
+		const prompts = asList("prompts" in parsed ? parsed.prompts : [])
+			.flatMap((prompt) => {
+				const item = typeof prompt === "string" ? { text: prompt } : prompt;
+				if (
+					!item ||
+					typeof item !== "object" ||
+					!("text" in item) ||
+					typeof item.text !== "string" ||
+					item.text.length <= 5
+				) {
+					return [];
+				}
+				const tag =
+					"tag" in item && typeof item.tag === "string" && item.tag
+						? item.tag
+						: "Category";
+				return [{ text: item.text, tag }];
+			})
 			.slice(0, 5);
 
 		return c.json({
 			domain,
-			brandName: parsed.brandName || brand,
 			...parsed,
+			brandName:
+				"brandName" in parsed && typeof parsed.brandName === "string"
+					? parsed.brandName
+					: brand,
+			prompts,
 			fetchedSite: !fetchError,
 		});
 	} catch {
@@ -725,57 +643,4 @@ Respond with ONLY valid JSON:
 			fetchedSite: false,
 		});
 	}
-}
-
-// ── AI text extraction ─────────────────────────────────────────────────────
-
-function extractAIText(r: any): string {
-	if (typeof r === "string") {
-		return r;
-	}
-	if (!r || typeof r !== "object") {
-		return String(r);
-	}
-
-	// Workers AI: { response: "..." }
-	if ("response" in r && typeof r.response === "string") {
-		return r.response;
-	}
-
-	// OpenAI/Anthropic: { choices: [{ message: { content: "..." } }] }
-	if (r.choices && Array.isArray(r.choices)) {
-		for (const choice of r.choices) {
-			const msg = choice.message ?? choice.delta;
-			if (msg?.content && typeof msg.content === "string") {
-				return msg.content;
-			}
-			if (msg?.reasoning_content && typeof msg.reasoning_content === "string") {
-				return msg.reasoning_content;
-			}
-		}
-	}
-
-	// Gemini: { candidates: [{ content: { parts: [{ text: "..." }] } }] }
-	if (r.candidates && Array.isArray(r.candidates)) {
-		const t = r.candidates[0]?.content?.parts?.[0]?.text;
-		if (t) {
-			return t;
-		}
-	}
-
-	// Anthropic messages: { content: [{ type: "text", text: "..." }] }
-	if (Array.isArray(r.content)) {
-		const tb = r.content.find((b: any) => b.type === "text" && b.text);
-		if (tb) {
-			return tb.text;
-		}
-	}
-
-	// Last resort: regex
-	const s = JSON.stringify(r);
-	const m = s.match(/"(?:content|text)"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-	if (m) {
-		return m[1].replaceAll("\\n", "\n").replaceAll('\\"', '"');
-	}
-	return s;
 }

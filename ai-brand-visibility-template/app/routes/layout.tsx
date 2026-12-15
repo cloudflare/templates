@@ -1,3 +1,5 @@
+import type { Site } from "../../workers/data";
+import { getSites } from "../../workers/data";
 import { Outlet, NavLink, useSearchParams } from "react-router";
 import type { Route } from "./+types/layout";
 import { Header } from "~/components/header";
@@ -11,18 +13,18 @@ import { ChartBar, ListBullets, Cube, Plus } from "@phosphor-icons/react";
 
 export async function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
-	const sites = ((await env.AEO_KV.get("sites", "json")) as Array<any>) ?? [];
+	const sites = await getSites(env);
 	// Get active site from ?site= param, default to first
 	const url = new URL(request.url);
 	const siteParam = url.searchParams.get("site");
 	const activeSite =
-		siteParam && sites.find((s: any) => s.domain === siteParam)
+		siteParam && sites.some((s) => s.domain === siteParam)
 			? siteParam
 			: (sites[0]?.domain ?? "");
 	return { sites, activeSite };
 }
 
-export type DashboardContext = { activeSite: string; sites: Array<any> };
+export type DashboardContext = { activeSite: string; sites: Array<Site> };
 
 export default function DashboardLayout({ loaderData }: Route.ComponentProps) {
 	const { sites, activeSite } = loaderData;
@@ -49,7 +51,7 @@ export default function DashboardLayout({ loaderData }: Route.ComponentProps) {
 			<div className="flex min-h-[calc(100vh-58px)]">
 				<Sidebar>
 					<SidebarSection label="Sites">
-						{sites.map((s: any) => (
+						{sites.map((s) => (
 							<a
 								key={s.domain}
 								href={`/?site=${encodeURIComponent(s.domain)}`}

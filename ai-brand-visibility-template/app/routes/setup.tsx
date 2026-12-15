@@ -1,24 +1,30 @@
+import type { ModelConfig } from "../../src/config";
+import type { TestRun } from "../../workers/data";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "~/components/button";
 import { SparkleIcon, XIcon, PlusIcon } from "@phosphor-icons/react";
 
-type ModelsResponse = {
-	models: Array<{ name: string; id: string; provider: string }>;
-};
+type Model = Pick<ModelConfig, "name" | "id" | "provider">;
+type Suggestion = { text: string; tag: string };
 
 type SetupResponse = {
 	prompts?: Array<string | { text: string; tag?: string }>;
 	brandName?: string;
 };
 
-type TestStart = {
-	id: string;
-};
+type TestStart = Pick<TestRun, "id">;
 
 export function meta() {
 	return [{ title: "Add Site | AI Brand Visibility Template" }];
 }
+
+const clean = (d: string) =>
+	d
+		.toLowerCase()
+		.replace(/^https?:\/\//, "")
+		.replace(/\/.*/, "")
+		.trim();
 
 export default function Setup() {
 	const navigate = useNavigate();
@@ -27,28 +33,17 @@ export default function Setup() {
 	const [brandName, setBrandName] = useState("");
 	const [competitorInput, setCompetitorInput] = useState("");
 	const [competitors, setCompetitors] = useState<Array<string>>([]);
-	const [suggestions, setSuggestions] = useState<
-		Array<{ text: string; tag: string }>
-	>([]);
+	const [suggestions, setSuggestions] = useState<Array<Suggestion>>([]);
 	const [selectedPrompts, setSelectedPrompts] = useState<Set<string>>(
 		new Set(),
 	);
-	const [models, setModels] = useState<
-		Array<{ name: string; id: string; provider: string }>
-	>([]);
+	const [models, setModels] = useState<Array<Model>>([]);
 	const [enabledModels, setEnabledModels] = useState<Set<string>>(new Set());
 	const [loading, setLoading] = useState(false);
 	const [generating, setGenerating] = useState(false);
 	const [customInput, setCustomInput] = useState("");
 	const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
 	const [cardHeight, setCardHeight] = useState(360);
-
-	const clean = (d: string) =>
-		d
-			.toLowerCase()
-			.replace(/^https?:\/\//, "")
-			.replace(/\/.*/, "")
-			.trim();
 
 	useEffect(() => {
 		const el = cardRefs.current[step];
@@ -79,16 +74,16 @@ export default function Setup() {
 		const guessedBrand = slug.charAt(0).toUpperCase() + slug.slice(1);
 		setBrandName(guessedBrand);
 		// Save site + load models in parallel (both fast)
-		const [, modelsData] = (await Promise.all([
+		const [, modelsData] = await Promise.all([
 			fetch("/api/sites", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ domain: d, brandName: guessedBrand }),
 			}),
-			fetch("/api/models").then((r) => r.json()),
-		])) as [Response, ModelsResponse];
+			fetch("/api/models").then((r) => r.json<{ models: Array<Model> }>()),
+		]);
 		setModels(modelsData.models ?? []);
-		setEnabledModels(new Set((modelsData.models ?? []).map((m: any) => m.id)));
+		setEnabledModels(new Set((modelsData.models ?? []).map((m) => m.id)));
 		setLoading(false);
 		setStep(1);
 	}, [domain]);
@@ -109,21 +104,21 @@ export default function Setup() {
 				params.set("competitors", competitors.join(","));
 			}
 			const resp = await fetch(`/api/setup?${params}`);
-			const data = (await resp.json()) as SetupResponse;
-			const sugs: Array<{ text: string; tag: string }> = (data.prompts ?? [])
-				.map((p: any) =>
+			const data = await resp.json<SetupResponse>();
+			const sugs: Array<Suggestion> = (data.prompts ?? [])
+				.map((p) =>
 					typeof p === "string"
 						? { text: p, tag: "Category" }
-						: { text: p.text ?? p, tag: p.tag ?? "Category" },
+						: { text: p.text, tag: p.tag ?? "Category" },
 				)
-				.filter((p: any) => p.text && p.text.length > 5);
+				.filter((p) => p.text && p.text.length > 5);
 			setSuggestions(sugs);
 			setSelectedPrompts(new Set(sugs.map((s) => s.text)));
 			if (data.brandName) {
 				setBrandName(data.brandName);
 			}
 		} catch (error) {
-			console.error("Generate failed:", error);
+			reportError(error);
 		}
 		setGenerating(false);
 	}, [domain, brandName, competitors]);
@@ -131,7 +126,11 @@ export default function Setup() {
 	const togglePrompt = (text: string) => {
 		setSelectedPrompts((prev) => {
 			const n = new Set(prev);
-			n.has(text) ? n.delete(text) : n.add(text);
+			if (n.has(text)) {
+				n.delete(text);
+			} else {
+				n.add(text);
+			}
 			return n;
 		});
 	};
@@ -168,7 +167,7 @@ export default function Setup() {
 		setStep(2);
 		// Re-generate prompts with competitor context if we have competitors
 		if (competitors.length) {
-			generateSuggestions();
+			await generateSuggestions();
 		}
 	};
 
@@ -188,10 +187,10 @@ export default function Setup() {
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ models: [...enabledModels] }),
 		});
-		const run = (await fetch(`/api/sites/${encodeURIComponent(d)}/test`, {
+		const run = await fetch(`/api/sites/${encodeURIComponent(d)}/test`, {
 			method: "POST",
-		}).then((r) => r.json())) as TestStart;
-		navigate(`/?site=${encodeURIComponent(d)}&testId=${run.id}`);
+		}).then((r) => r.json<TestStart>());
+		await navigate(`/?site=${encodeURIComponent(d)}&testId=${run.id}`);
 	};
 
 	// 4 steps: Site, Competitors, Prompts, Models
@@ -300,6 +299,7 @@ export default function Setup() {
 						>
 							{stepLabels.map((label, i) => (
 								<button
+									type="button"
 									key={label}
 									onClick={() => i < step && setStep(i)}
 									disabled={i >= step}
@@ -373,7 +373,9 @@ export default function Setup() {
 													domain={domain}
 													setDomain={setDomain}
 													loading={loading}
-													onSubmit={submitDomain}
+													onSubmit={() => {
+														submitDomain().catch(reportError);
+													}}
 												/>
 											)}
 											{i === 1 && (
@@ -396,7 +398,7 @@ export default function Setup() {
 													setCustomInput={setCustomInput}
 													addCustom={addCustom}
 													generating={generating}
-													onGenerate={generateSuggestions}
+													onGenerate={() => void generateSuggestions()}
 												/>
 											)}
 											{i === 3 && (
@@ -412,7 +414,12 @@ export default function Setup() {
 												{i === 0 && (
 													<>
 														<div />
-														<Button onClick={submitDomain} loading={loading}>
+														<Button
+															onClick={() => {
+																submitDomain().catch(reportError);
+															}}
+															loading={loading}
+														>
 															Continue
 														</Button>
 													</>
@@ -426,12 +433,20 @@ export default function Setup() {
 															<Button
 																variant="ghost"
 																onClick={() => {
-																	saveAndContinueFromCompetitors();
+																	saveAndContinueFromCompetitors().catch(
+																		reportError,
+																	);
 																}}
 															>
 																Skip
 															</Button>
-															<Button onClick={saveAndContinueFromCompetitors}>
+															<Button
+																onClick={() => {
+																	saveAndContinueFromCompetitors().catch(
+																		reportError,
+																	);
+																}}
+															>
 																Continue
 															</Button>
 														</div>
@@ -456,7 +471,9 @@ export default function Setup() {
 															Back
 														</Button>
 														<Button
-															onClick={runAnalysis}
+															onClick={() => {
+																runAnalysis().catch(reportError);
+															}}
 															disabled={
 																enabledModels.size === 0 ||
 																selectedPrompts.size === 0
@@ -479,7 +496,17 @@ export default function Setup() {
 	);
 }
 
-function StepSite({ domain, setDomain, loading, onSubmit }: any) {
+function StepSite({
+	domain,
+	setDomain,
+	loading,
+	onSubmit,
+}: {
+	domain: string;
+	setDomain: (value: string) => void;
+	loading: boolean;
+	onSubmit: () => void;
+}) {
 	return (
 		<>
 			<div className="text-[17px]/[1.25] font-medium text-neutral-900">
@@ -491,8 +518,8 @@ function StepSite({ domain, setDomain, loading, onSubmit }: any) {
 			<input
 				type="text"
 				value={domain}
-				onChange={(e: any) => setDomain(e.target.value)}
-				onKeyDown={(e: any) => e.key === "Enter" && onSubmit()}
+				onChange={(e) => setDomain(e.target.value)}
+				onKeyDown={(e) => e.key === "Enter" && onSubmit()}
 				placeholder="yourdomain.com"
 				className="w-full h-11 px-4 text-[15px] bg-white ring ring-neutral-950/10 rounded-[10px] shadow-xs outline-none focus:ring-neutral-400 transition-shadow"
 				autoFocus
@@ -510,7 +537,15 @@ function StepCompetitors({
 	competitorInput,
 	setCompetitorInput,
 	addCompetitor,
-}: any) {
+}: {
+	brandName: string;
+	setBrandName: (value: string) => void;
+	competitors: Array<string>;
+	setCompetitors: React.Dispatch<React.SetStateAction<Array<string>>>;
+	competitorInput: string;
+	setCompetitorInput: (value: string) => void;
+	addCompetitor: () => void;
+}) {
 	return (
 		<>
 			<div className="text-[17px]/[1.25] font-medium text-neutral-900">
@@ -526,7 +561,7 @@ function StepCompetitors({
 			<input
 				type="text"
 				value={brandName}
-				onChange={(e: any) => setBrandName(e.target.value)}
+				onChange={(e) => setBrandName(e.target.value)}
 				placeholder="Your brand name"
 				className="w-full h-9 px-3 text-sm bg-white ring ring-neutral-950/10 rounded-lg shadow-xs outline-none focus:ring-neutral-400 transition-shadow mb-4"
 			/>
@@ -535,17 +570,16 @@ function StepCompetitors({
 			</label>
 			{competitors.length > 0 && (
 				<div className="flex flex-wrap gap-1.5 mb-2">
-					{competitors.map((c: string) => (
+					{competitors.map((c) => (
 						<span
 							key={c}
 							className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-[13px] text-neutral-700 ring-1 ring-neutral-950/5"
 						>
 							{c}
 							<button
+								type="button"
 								onClick={() =>
-									setCompetitors((prev: Array<string>) =>
-										prev.filter((x) => x !== c),
-									)
+									setCompetitors((prev) => prev.filter((x) => x !== c))
 								}
 								className="text-neutral-400 hover:text-neutral-700 transition-colors"
 							>
@@ -559,8 +593,8 @@ function StepCompetitors({
 				<input
 					type="text"
 					value={competitorInput}
-					onChange={(e: any) => setCompetitorInput(e.target.value)}
-					onKeyDown={(e: any) => {
+					onChange={(e) => setCompetitorInput(e.target.value)}
+					onKeyDown={(e) => {
 						if (e.key === "Enter") {
 							e.preventDefault();
 							addCompetitor();
@@ -592,7 +626,16 @@ function StepPrompts({
 	addCustom,
 	generating,
 	onGenerate,
-}: any) {
+}: {
+	suggestions: Array<Suggestion>;
+	selectedPrompts: Set<string>;
+	togglePrompt: (text: string) => void;
+	customInput: string;
+	setCustomInput: (value: string) => void;
+	addCustom: () => void;
+	generating: boolean;
+	onGenerate: () => void;
+}) {
 	return (
 		<>
 			<div className="text-[17px]/[1.25] font-medium text-neutral-900">
@@ -604,6 +647,7 @@ function StepPrompts({
 			</div>
 			{suggestions.length === 0 && (
 				<button
+					type="button"
 					onClick={onGenerate}
 					disabled={generating}
 					className="w-full flex items-center justify-center gap-2 p-4 rounded-[10px] border border-dashed border-neutral-300 hover:border-neutral-400 hover:bg-neutral-50 text-sm text-neutral-600 transition-colors cursor-pointer disabled:opacity-50"
@@ -621,7 +665,7 @@ function StepPrompts({
 					<div className="flex items-center gap-1.5 text-[11px] font-medium text-neutral-400 mb-0.5">
 						<SparkleIcon size={12} /> {selectedPrompts.size} selected
 					</div>
-					{suggestions.map((s: any, i: number) => (
+					{suggestions.map((s, i) => (
 						<label
 							key={i}
 							className="flex items-center gap-3 p-3 rounded-[10px] bg-white shadow-xs ring-1 ring-neutral-950/10 hover:bg-neutral-50 cursor-pointer transition-colors"
@@ -641,6 +685,7 @@ function StepPrompts({
 						</label>
 					))}
 					<button
+						type="button"
 						onClick={onGenerate}
 						disabled={generating}
 						className="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-700 mt-1 cursor-pointer disabled:opacity-50"
@@ -658,8 +703,8 @@ function StepPrompts({
 				<input
 					type="text"
 					value={customInput}
-					onChange={(e: any) => setCustomInput(e.target.value)}
-					onKeyDown={(e: any) => {
+					onChange={(e) => setCustomInput(e.target.value)}
+					onKeyDown={(e) => {
 						if (e.key === "Enter") {
 							e.preventDefault();
 							addCustom();
@@ -681,7 +726,15 @@ function StepPrompts({
 	);
 }
 
-function StepModels({ models, enabledModels, setEnabledModels }: any) {
+function StepModels({
+	models,
+	enabledModels,
+	setEnabledModels,
+}: {
+	models: Array<Model>;
+	enabledModels: Set<string>;
+	setEnabledModels: React.Dispatch<React.SetStateAction<Set<string>>>;
+}) {
 	return (
 		<>
 			<div className="text-[17px]/[1.25] font-medium text-neutral-900">
@@ -691,7 +744,7 @@ function StepModels({ models, enabledModels, setEnabledModels }: any) {
 				Select which AI models to test. Usage charges apply.
 			</div>
 			<div className="flex flex-col gap-1.5">
-				{models.map((m: any) => (
+				{models.map((m) => (
 					<label
 						key={m.id}
 						className="flex items-center gap-3 p-3 rounded-[10px] bg-white shadow-xs ring-1 ring-neutral-950/10 hover:bg-neutral-50 cursor-pointer transition-colors"
@@ -699,10 +752,14 @@ function StepModels({ models, enabledModels, setEnabledModels }: any) {
 						<input
 							type="checkbox"
 							checked={enabledModels.has(m.id)}
-							onChange={(e: any) => {
-								setEnabledModels((prev: Set<string>) => {
+							onChange={(e) => {
+								setEnabledModels((prev) => {
 									const n = new Set(prev);
-									e.target.checked ? n.add(m.id) : n.delete(m.id);
+									if (e.target.checked) {
+										n.add(m.id);
+									} else {
+										n.delete(m.id);
+									}
 									return n;
 								});
 							}}
@@ -764,7 +821,9 @@ function Cross({
 				left,
 				top,
 				transform: `rotate(${rot}deg)`,
-				...(anim ? { transition: "top 0.6s cubic-bezier(0.3,1,0.35,1)" } : {}),
+				...(anim
+					? { transition: "top 0.6s cubic-bezier(0.3,1,0.35,1)" }
+					: null),
 			}}
 		/>
 	);

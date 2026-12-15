@@ -1,3 +1,4 @@
+import { getSite, getPrompts } from "../../workers/data";
 import { useRevalidator } from "react-router";
 import { useState, useCallback } from "react";
 import type { Route } from "./+types/prompts";
@@ -11,31 +12,17 @@ export function meta() {
 	return [{ title: "Prompts | AI Brand Visibility Template" }];
 }
 
-type Prompt = {
-	text: string;
-	active: boolean;
-};
-
 type SetupResponse = {
 	prompts?: Array<{ text: string; tag: string }>;
 };
 
 export async function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
-	const sites = ((await env.AEO_KV.get("sites", "json")) as Array<any>) ?? [];
-	const url = new URL(request.url);
-	const siteParam = url.searchParams.get("site");
-	const site = siteParam
-		? sites.find((s: any) => s.domain === siteParam)
-		: sites[0];
+	const site = await getSite(env, request);
 	if (!site) {
 		return { site: null, prompts: [] };
 	}
-	const prompts =
-		((await env.AEO_KV.get(
-			`site:${site.domain}:prompts`,
-			"json",
-		)) as Array<Prompt>) ?? [];
+	const prompts = await getPrompts(env, site.domain);
 	return { site, prompts };
 }
 
@@ -58,7 +45,7 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ prompt: text }),
 			});
-			revalidator.revalidate();
+			await revalidator.revalidate();
 		},
 		[domain, revalidator],
 	);
@@ -70,7 +57,7 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ prompt: text, active }),
 			});
-			revalidator.revalidate();
+			await revalidator.revalidate();
 		},
 		[domain, revalidator],
 	);
@@ -82,7 +69,7 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ prompt: text }),
 			});
-			revalidator.revalidate();
+			await revalidator.revalidate();
 		},
 		[domain, revalidator],
 	);
@@ -90,9 +77,9 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 	const generate = useCallback(async () => {
 		setGenerating(true);
 		try {
-			const d = (await fetch(
+			const d = await fetch(
 				`/api/setup?domain=${encodeURIComponent(domain)}`,
-			).then((r) => r.json())) as SetupResponse;
+			).then((r) => r.json<SetupResponse>());
 			setSuggestions(d.prompts ?? []);
 			setAddedSet(new Set());
 		} catch {
@@ -106,7 +93,7 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 		if (!input.trim()) {
 			return;
 		}
-		addPrompt(input.trim());
+		addPrompt(input.trim()).catch(reportError);
 		setInput("");
 	};
 
@@ -122,7 +109,7 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 				actions={
 					<Button
 						variant="secondary"
-						onClick={generate}
+						onClick={() => void generate()}
 						loading={generating}
 						icon={<SparkleIcon size={14} />}
 					>
@@ -161,7 +148,7 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 										size="sm"
 										disabled={addedSet.has(s.text)}
 										onClick={() => {
-											addPrompt(s.text);
+											addPrompt(s.text).catch(reportError);
 											setAddedSet((prev) => new Set(prev).add(s.text));
 										}}
 									>
@@ -186,7 +173,9 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 									<input
 										type="checkbox"
 										checked={p.active}
-										onChange={(e) => togglePrompt(p.text, e.target.checked)}
+										onChange={(e) => {
+											togglePrompt(p.text, e.target.checked).catch(reportError);
+										}}
 										className="w-4 h-4 accent-brand cursor-pointer shrink-0"
 									/>
 									<span
@@ -195,7 +184,10 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 										{p.text}
 									</span>
 									<button
-										onClick={() => deletePrompt(p.text)}
+										type="button"
+										onClick={() => {
+											deletePrompt(p.text).catch(reportError);
+										}}
 										className="w-7 h-7 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors opacity-0 group-hover:opacity-100"
 										title="Remove"
 									>
