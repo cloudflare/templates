@@ -38,27 +38,36 @@ export function meta() {
 
 export async function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
-	const sites = ((await env.AEO_KV.get("sites", "json")) as any[]) ?? [];
+	const sites = ((await env.AEO_KV.get("sites", "json")) as Array<any>) ?? [];
 	const url = new URL(request.url);
 	const siteParam = url.searchParams.get("site");
 	const site = siteParam
 		? sites.find((s: any) => s.domain === siteParam)
 		: sites[0];
-	if (!site) return { site: null, latest: null, prompts: [], models: [] };
+	if (!site) {
+		return { site: null, latest: null, prompts: [], models: [] };
+	}
 	const history =
-		((await env.AEO_KV.get(`site:${site.domain}:results`, "json")) as any[]) ??
-		[];
+		((await env.AEO_KV.get(
+			`site:${site.domain}:results`,
+			"json",
+		)) as Array<any>) ?? [];
 	let latest = null;
-	if (history.length)
+	if (history.length) {
 		latest = await env.AEO_KV.get(`test:${history[0].id}`, "json");
+	}
 
 	// Fetch prompts and models for validation
 	const prompts =
-		((await env.AEO_KV.get(`site:${site.domain}:prompts`, "json")) as any[]) ??
-		[];
+		((await env.AEO_KV.get(
+			`site:${site.domain}:prompts`,
+			"json",
+		)) as Array<any>) ?? [];
 	const models =
-		((await env.AEO_KV.get(`site:${site.domain}:models`, "json")) as any[]) ??
-		[];
+		((await env.AEO_KV.get(
+			`site:${site.domain}:models`,
+			"json",
+		)) as Array<any>) ?? [];
 
 	return { site, latest, prompts, models };
 }
@@ -74,7 +83,7 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 	const [modelFilter, setModelFilter] = useState("all");
 	const [promptFilter, setPromptFilter] = useState("all");
 
-	const citations: any[] = (latest as any)?.citations ?? [];
+	const citations: Array<any> = (latest as any)?.citations ?? [];
 	const testTimestamp =
 		(latest as any)?.startedAt ?? (latest as any)?.timestamp ?? null;
 
@@ -124,7 +133,9 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 
 	// Poll active test every 3s
 	useEffect(() => {
-		if (!activeTestId || !testing) return;
+		if (!activeTestId || !testing) {
+			return;
+		}
 		let cancelled = false;
 		const poll = async () => {
 			while (!cancelled) {
@@ -133,7 +144,9 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 					const s = (await fetch(`/api/tests/${activeTestId}/status`).then(
 						(r) => r.json(),
 					)) as TestStatus;
-					if (cancelled) break;
+					if (cancelled) {
+						break;
+					}
 					setProgress({ completed: s.completed, total: s.total });
 					if (s.status === "complete") {
 						setTesting(false);
@@ -161,7 +174,9 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 	const canRunTest = hasActivePrompts && hasEnabledModels;
 
 	const runTest = useCallback(async () => {
-		if (!site) return;
+		if (!site) {
+			return;
+		}
 
 		// Re-check conditions at runtime
 		const activePromptsCheck = Array.isArray(prompts)
@@ -200,18 +215,21 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 			const run = data as TestStart;
 			setActiveTestId(run.id);
 			setProgress({ completed: 0, total: run.total });
-		} catch (e) {
-			alert(e instanceof Error ? e.message : "Test failed");
+		} catch (error) {
+			alert(error instanceof Error ? error.message : "Test failed");
 			setTesting(false);
 		}
 	}, [site, prompts, models]);
 
 	const deleteSite = useCallback(async () => {
-		if (!site) return;
+		if (!site) {
+			return;
+		}
 		if (
 			!confirm(`Delete ${site.domain} and all its data? This cannot be undone.`)
-		)
+		) {
 			return;
+		}
 		await fetch("/api/sites", {
 			method: "DELETE",
 			headers: { "Content-Type": "application/json" },
@@ -220,16 +238,20 @@ export default function Results({ loaderData }: Route.ComponentProps) {
 		window.location.href = "/";
 	}, [site]);
 
-	if (!site) return <NoSiteSelected />;
+	if (!site) {
+		return <NoSiteSelected />;
+	}
 
 	const downloadFilteredCsv = () => {
-		if (!filtered.length) return;
+		if (!filtered.length) {
+			return;
+		}
 		const header = "Date,Model,Prompt,Mentioned,Response\n";
 		const rows = filtered
 			.map((c) => {
 				const esc = (s: string) =>
 					s.includes(",") || s.includes('"') || s.includes("\n")
-						? `"${s.replace(/"/g, '""')}"`
+						? `"${s.replaceAll('"', '""')}"`
 						: s;
 				return [
 					testTimestamp ?? "",
@@ -501,7 +523,7 @@ function FilterSelect({
 	value: string;
 	onChange: (v: string) => void;
 	placeholder: string;
-	options: { value: string; label: string }[];
+	options: Array<{ value: string; label: string }>;
 }) {
 	const isActive = value !== "all";
 	return (
@@ -528,27 +550,31 @@ function FilterSelect({
 }
 
 function cleanResponse(text: string | undefined): string {
-	if (!text) return "";
+	if (!text) {
+		return "";
+	}
 	let s = text;
 	if (s.startsWith("{") || s.startsWith("[")) {
 		try {
 			const parsed = JSON.parse(s);
-			if (parsed.choices?.[0]?.message?.content)
+			if (parsed.choices?.[0]?.message?.content) {
 				s = parsed.choices[0].message.content;
-			else if (parsed.choices?.[0]?.message?.reasoning_content)
+			} else if (parsed.choices?.[0]?.message?.reasoning_content) {
 				s = parsed.choices[0].message.reasoning_content;
-			else if (parsed.candidates?.[0]?.content?.parts?.[0]?.text)
+			} else if (parsed.candidates?.[0]?.content?.parts?.[0]?.text) {
 				s = parsed.candidates[0].content.parts[0].text;
-			else if (parsed.response) s = parsed.response;
+			} else if (parsed.response) {
+				s = parsed.response;
+			}
 		} catch {
 			/* use as-is */
 		}
 	}
 	s = s
-		.replace(/#{1,6}\s+/g, "")
-		.replace(/\*\*/g, "")
-		.replace(/^\s*[-*]\s+/gm, "")
-		.replace(/\n+/g, " ")
+		.replaceAll(/#{1,6}\s+/g, "")
+		.replaceAll("**", "")
+		.replaceAll(/^\s*[-*]\s+/gm, "")
+		.replaceAll(/\n+/g, " ")
 		.trim();
 	return s.slice(0, 200);
 }

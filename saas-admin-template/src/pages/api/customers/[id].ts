@@ -9,7 +9,9 @@ export async function GET({ locals, params, request }) {
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const customerService = new CustomerService(DB);
 	const customer = await customerService.getById(id);
@@ -18,5 +20,5 @@ export async function GET({ locals, params, request }) {
 		return Response.json({ message: "Customer not found" }, { status: 404 });
 	}
 
-	return Response.json({ customer: customer });
+	return Response.json({ customer });
 }

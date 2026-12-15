@@ -1,3 +1,4 @@
+import workersLint from "@cloudflare/oxlint-config/vite-plus";
 import { reactRouter } from "@react-router/dev/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
@@ -19,7 +20,17 @@ export default defineConfig({
 		],
 	},
 	lint: {
+		extends: [workersLint],
+		env: workersLint.env,
+		overrides: [
+			{
+				// These server modules send events to Workers Logs.
+				files: ["api/books-service.js", "app/entry.server.jsx"],
+				rules: { "no-console": ["error", { allow: ["log", "warn", "error"] }] },
+			},
+		],
 		ignorePatterns: [
+			...workersLint.ignorePatterns,
 			"worker-configuration.d.ts",
 			"env.d.ts",
 			".react-router/**",

@@ -6,7 +6,7 @@ import {
 	createExecutionContext,
 	waitOnExecutionContext,
 } from "cloudflare:test";
-import { describe, it, expect, beforeEach } from "vite-plus/test";
+import { describe, it, expect } from "vite-plus/test";
 import app from "../src/index";
 
 // Type for our test environment
@@ -28,11 +28,7 @@ describe("Workers for Platforms Template", () => {
 	): Promise<Response> {
 		const request = new Request(`http://localhost${path}`, options);
 		const ctx = createExecutionContext();
-		const response = await app.fetch(
-			request,
-			{ ...env, ...envOverrides } as unknown as TestEnv,
-			ctx,
-		);
+		const response = await app.fetch(request, { ...env, ...envOverrides }, ctx);
 		await waitOnExecutionContext(ctx);
 		return response;
 	}
@@ -199,7 +195,7 @@ describe("Input Validation", () => {
 	): Promise<Response> {
 		const request = new Request(`http://localhost${path}`, options);
 		const ctx = createExecutionContext();
-		const response = await app.fetch(request, env as unknown as TestEnv, ctx);
+		const response = await app.fetch(request, env, ctx);
 		await waitOnExecutionContext(ctx);
 		return response;
 	}

@@ -19,7 +19,7 @@ export type Subscription = {
 
 const columnHelper = createColumnHelper<Subscription>();
 
-const columns: ColumnDef<Subscription>[] = [
+const columns: Array<ColumnDef<Subscription>> = [
 	columnHelper.accessor("id", {
 		header: "ID",
 		cell: (info) => info.getValue(),
@@ -56,7 +56,7 @@ const columns: ColumnDef<Subscription>[] = [
 ];
 
 interface DataTableProps {
-	data: Subscription[];
+	data: Array<Subscription>;
 }
 
 export function SubscriptionsTable({ data }: DataTableProps) {

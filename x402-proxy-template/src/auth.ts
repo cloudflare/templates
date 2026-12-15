@@ -2,7 +2,7 @@
  * Authentication middleware for cookie-based JWT verification
  */
 
-import { Context, Next, MiddlewareHandler } from "hono";
+import type { Context, Next, MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import { verifyJWT } from "./jwt";
 import { paymentMiddleware } from "x402-hono";
@@ -64,7 +64,7 @@ export interface ProtectedRouteConfig {
 	 * Requires Bot Management for Enterprise. See src/bot-management/ for details.
 	 */
 	bot_score_threshold?: number;
-	except_detection_ids?: number[];
+	except_detection_ids?: Array<number>;
 }
 
 /**
@@ -91,7 +91,7 @@ export function createProtectedRoute(config: ProtectedRouteConfig) {
 			: undefined;
 
 		const paymentMw = paymentMiddleware(
-			c.env.PAY_TO as `0x${string}`,
+			c.env.PAY_TO,
 			{
 				[routePath]: {
 					price: config.price,

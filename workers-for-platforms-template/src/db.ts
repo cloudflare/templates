@@ -1,11 +1,11 @@
 // Copyright (c) 2022 Cloudflare, Inc.
 // Licensed under the APACHE LICENSE, VERSION 2.0 license found in the LICENSE file or at http://www.apache.org/licenses/LICENSE-2.0
 
-import { D1QB } from "workers-qb";
-import { ResourceRecord, Project } from "./types";
+import type { D1QB } from "workers-qb";
+import type { ResourceRecord, Project } from "./types";
 
 export async function Initialize(db: D1QB) {
-	const tables: { name: string; schema: string }[] = [
+	const tables: Array<{ name: string; schema: string }> = [
 		{
 			name: "projects",
 			schema:
@@ -31,7 +31,7 @@ export async function Initialize(db: D1QB) {
 export async function FetchTable(
 	db: D1QB,
 	table: string,
-): Promise<ResourceRecord[] | undefined> {
+): Promise<Array<ResourceRecord> | undefined> {
 	return (
 		await db.fetchAll({
 			tableName: table,
@@ -49,7 +49,7 @@ export async function CreateProject(db: D1QB, project: Project) {
 
 	return db.insert({
 		tableName: "projects",
-		data: dbProject as unknown as Record<string, string | null>,
+		data: dbProject,
 	});
 }
 
@@ -83,12 +83,12 @@ export async function GetProjectByCustomHostname(
 	return result.results as Project | null;
 }
 
-export async function GetAllProjects(db: D1QB): Promise<Project[]> {
+export async function GetAllProjects(db: D1QB): Promise<Array<Project>> {
 	const result = await db.fetchAll({
 		tableName: "projects",
 		fields: "*",
 	});
-	return (result.results as Project[]) || [];
+	return (result.results as Array<Project>) || [];
 }
 
 export async function UpdateProject(
@@ -98,7 +98,7 @@ export async function UpdateProject(
 ) {
 	return db.update({
 		tableName: "projects",
-		data: updates as unknown as Record<string, string>,
+		data: updates,
 		where: {
 			conditions: "projects.id IS ?",
 			params: [projectId],

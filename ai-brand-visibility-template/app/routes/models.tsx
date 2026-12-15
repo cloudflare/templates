@@ -1,4 +1,4 @@
-import { useLoaderData, useRevalidator } from "react-router";
+import { useRevalidator } from "react-router";
 import { useCallback } from "react";
 import type { Route } from "./+types/models";
 import { PageHeader, PageBody } from "~/components/page";
@@ -14,7 +14,7 @@ export function meta() {
 
 export async function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
-	const sites = ((await env.AEO_KV.get("sites", "json")) as any[]) ?? [];
+	const sites = ((await env.AEO_KV.get("sites", "json")) as Array<any>) ?? [];
 	const url = new URL(request.url);
 	const siteParam = url.searchParams.get("site");
 	const site = siteParam
@@ -22,10 +22,12 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 		: sites[0];
 
 	const { MODELS } = await import("../../src/config");
-	let enabled: string[] = MODELS.map((m) => m.id);
+	let enabled: Array<string> = MODELS.map((m) => m.id);
 	if (site) {
 		const raw = await env.AEO_KV.get(`site:${site.domain}:models`, "json");
-		if (raw && Array.isArray(raw) && raw.length) enabled = raw as string[];
+		if (raw && Array.isArray(raw) && raw.length) {
+			enabled = raw as Array<string>;
+		}
 	}
 
 	return {
@@ -43,13 +45,18 @@ export default function Models({ loaderData }: Route.ComponentProps) {
 	const { site, models, enabled } = loaderData;
 	const revalidator = useRevalidator();
 
-	if (!site) return <NoSiteSelected />;
+	if (!site) {
+		return <NoSiteSelected />;
+	}
 
 	const toggleModel = useCallback(
 		async (modelId: string, checked: boolean) => {
 			let newEnabled = [...enabled];
-			if (checked && !newEnabled.includes(modelId)) newEnabled.push(modelId);
-			else newEnabled = newEnabled.filter((id) => id !== modelId);
+			if (checked && !newEnabled.includes(modelId)) {
+				newEnabled.push(modelId);
+			} else {
+				newEnabled = newEnabled.filter((id) => id !== modelId);
+			}
 			await fetch(`/api/sites/${encodeURIComponent(site.domain)}/models`, {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },

@@ -32,7 +32,9 @@ export class RecipeRenderer {
 
 		// Find the content div
 		const contentDiv = element.querySelector(".item-content");
-		if (!contentDiv || !item.schema_object) return element;
+		if (!contentDiv || !item.schema_object) {
+			return element;
+		}
 
 		// Add recipe specific details
 		const detailsDiv = this.jsonRenderer.possiblyAddExplanation(
@@ -40,7 +42,9 @@ export class RecipeRenderer {
 			contentDiv,
 			true,
 		);
-		if (!detailsDiv) return element;
+		if (!detailsDiv) {
+			return element;
+		}
 
 		detailsDiv.className = "item-recipe-details";
 
@@ -79,7 +83,7 @@ export class RecipeRenderer {
 				authorDiv.style.marginTop = "5px";
 				authorDiv.style.marginBottom = "5px";
 
-				detailsDiv.appendChild(authorDiv);
+				detailsDiv.append(authorDiv);
 			}
 		}
 
@@ -90,7 +94,9 @@ export class RecipeRenderer {
 
 			// Safe data handling for rating value
 			if (schema.aggregateRating.ratingValue !== undefined) {
-				const ratingValue = parseFloat(schema.aggregateRating.ratingValue);
+				const ratingValue = Number.parseFloat(
+					schema.aggregateRating.ratingValue,
+				);
 				if (!isNaN(ratingValue)) {
 					rating = ratingValue;
 				}
@@ -104,7 +110,10 @@ export class RecipeRenderer {
 			let ratingObjectCount = 0;
 
 			if (schema.aggregateRating.ratingCount !== undefined) {
-				const parsedCount = parseInt(schema.aggregateRating.ratingCount, 10);
+				const parsedCount = Number.parseInt(
+					schema.aggregateRating.ratingCount,
+					10,
+				);
 				if (!isNaN(parsedCount)) {
 					ratingObjectCount = parsedCount;
 				}
@@ -123,7 +132,7 @@ export class RecipeRenderer {
 			starsSpan.textContent = this.generateStars(rating);
 			starsSpan.style.color = "#FFD700"; // Gold color
 			starsSpan.style.fontSize = "0.85em";
-			ratingDiv.appendChild(starsSpan);
+			ratingDiv.append(starsSpan);
 
 			// Add review count
 			const reviewSpan = document.createElement("span");
@@ -131,9 +140,9 @@ export class RecipeRenderer {
 			reviewSpan.textContent = ` (${reviewCount} ${reviewCount === 1 ? "review" : "reviews"})`;
 			reviewSpan.style.fontSize = "0.85em";
 			reviewSpan.style.color = "#666";
-			ratingDiv.appendChild(reviewSpan);
+			ratingDiv.append(reviewSpan);
 
-			detailsDiv.appendChild(ratingDiv);
+			detailsDiv.append(ratingDiv);
 		}
 
 		// Add preparation/total time
@@ -147,7 +156,7 @@ export class RecipeRenderer {
 			prepTimeDiv.style.marginTop = "5px";
 			prepTimeDiv.style.marginBottom = "5px";
 
-			detailsDiv.appendChild(prepTimeDiv);
+			detailsDiv.append(prepTimeDiv);
 		}
 
 		return element;
@@ -161,7 +170,9 @@ export class RecipeRenderer {
 	 */
 	getTimeInfo(schema) {
 		// Check schema is valid
-		if (!schema || typeof schema !== "object") return "";
+		if (!schema || typeof schema !== "object") {
+			return "";
+		}
 
 		// Check for different time properties in order of preference
 		if (
@@ -187,7 +198,7 @@ export class RecipeRenderer {
 	 */
 	generateStars(rating) {
 		// Convert rating to a number and ensure it's between 0 and 5
-		const numRating = parseFloat(rating) || 0;
+		const numRating = Number.parseFloat(rating) || 0;
 		const clampedRating = Math.max(0, Math.min(5, numRating));
 
 		const fullStars = Math.floor(clampedRating);
@@ -206,24 +217,36 @@ export class RecipeRenderer {
 	 * @returns {string} - Human-readable duration
 	 */
 	formatDuration(duration) {
-		if (!duration || typeof duration !== "string") return "Not specified";
+		if (!duration || typeof duration !== "string") {
+			return "Not specified";
+		}
 
 		// Basic parsing of ISO 8601 duration
 		const matches = duration.match(
 			/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/i,
 		);
-		if (!matches) return duration; // Return original if can't parse
+		if (!matches) {
+			return duration;
+		} // Return original if can't parse
 
-		const days = matches[1] ? parseInt(matches[1], 10) : 0;
-		const hours = matches[2] ? parseInt(matches[2], 10) : 0;
-		const minutes = matches[3] ? parseInt(matches[3], 10) : 0;
-		const seconds = matches[4] ? parseInt(matches[4], 10) : 0;
+		const days = matches[1] ? Number.parseInt(matches[1], 10) : 0;
+		const hours = matches[2] ? Number.parseInt(matches[2], 10) : 0;
+		const minutes = matches[3] ? Number.parseInt(matches[3], 10) : 0;
+		const seconds = matches[4] ? Number.parseInt(matches[4], 10) : 0;
 
 		const parts = [];
-		if (days > 0) parts.push(`${days} day${days > 1 ? "s" : ""}`);
-		if (hours > 0) parts.push(`${hours} hour${hours > 1 ? "s" : ""}`);
-		if (minutes > 0) parts.push(`${minutes} minute${minutes > 1 ? "s" : ""}`);
-		if (seconds > 0) parts.push(`${seconds} second${seconds > 1 ? "s" : ""}`);
+		if (days > 0) {
+			parts.push(`${days} day${days > 1 ? "s" : ""}`);
+		}
+		if (hours > 0) {
+			parts.push(`${hours} hour${hours > 1 ? "s" : ""}`);
+		}
+		if (minutes > 0) {
+			parts.push(`${minutes} minute${minutes > 1 ? "s" : ""}`);
+		}
+		if (seconds > 0) {
+			parts.push(`${seconds} second${seconds > 1 ? "s" : ""}`);
+		}
 
 		return parts.join(", ") || "Instant";
 	}

@@ -18,7 +18,7 @@ function base64UrlEncode(data: BufferSource): string {
 		? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
 		: new Uint8Array(data);
 	const base64 = btoa(String.fromCharCode(...bytes));
-	return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+	return base64.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 /**
@@ -28,7 +28,7 @@ function base64UrlDecode(str: string): Uint8Array {
 	// Add padding back
 	const paddedStr = str + "==".substring(0, (4 - (str.length % 4)) % 4);
 	// Replace URL-safe characters
-	const base64 = paddedStr.replace(/-/g, "+").replace(/_/g, "/");
+	const base64 = paddedStr.replaceAll("-", "+").replaceAll("_", "/");
 	// Decode
 	const binary = atob(base64);
 	const bytes = new Uint8Array(binary.length);

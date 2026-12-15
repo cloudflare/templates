@@ -240,7 +240,9 @@ class ModernChatInterface {
 
 	loadConversation(id) {
 		const conversation = this.conversations.find((c) => c.id === id);
-		if (!conversation) return;
+		if (!conversation) {
+			return;
+		}
 
 		this.currentConversationId = id;
 
@@ -305,7 +307,9 @@ class ModernChatInterface {
 
 	sendMessage(messageText = null) {
 		const message = messageText || this.elements.chatInput.value.trim();
-		if (!message || this.isStreaming) return;
+		if (!message || this.isStreaming) {
+			return;
+		}
 
 		// Add user message
 		this.addMessage(message, "user");
@@ -345,7 +349,7 @@ class ModernChatInterface {
 		// Update title if first message
 		if (conversation.messages.length === 1 && type === "user") {
 			conversation.title =
-				content.substring(0, 30) + (content.length > 30 ? "..." : "");
+				content.slice(0, 30) + (content.length > 30 ? "..." : "");
 			this.elements.chatTitle.textContent = conversation.title;
 		}
 
@@ -381,10 +385,10 @@ class ModernChatInterface {
 			debugIcon.textContent = "{}";
 			debugIcon.title = "Show debug info";
 			debugIcon.addEventListener("click", () => this.toggleDebugInfo());
-			headerRow.appendChild(debugIcon);
+			headerRow.append(debugIcon);
 			this.pendingDebugIcon = false;
 
-			messageLayout.appendChild(headerRow);
+			messageLayout.append(headerRow);
 		}
 
 		const contentDiv = document.createElement("div");
@@ -411,13 +415,13 @@ class ModernChatInterface {
 			textDiv.textContent = JSON.stringify(content);
 		}
 
-		contentDiv.appendChild(textDiv);
+		contentDiv.append(textDiv);
 
 		// Build the message structure
-		messageLayout.appendChild(contentDiv);
-		messageDiv.appendChild(messageLayout);
+		messageLayout.append(contentDiv);
+		messageDiv.append(messageLayout);
 
-		this.elements.messagesContainer.appendChild(messageDiv);
+		this.elements.messagesContainer.append(messageDiv);
 
 		if (animate) {
 			// Trigger animation
@@ -465,7 +469,7 @@ class ModernChatInterface {
 
 		// Build URL with parameters - using 'query' instead of 'question'
 		const params = new URLSearchParams({
-			query: query, // Changed from 'question' to 'query'
+			query, // Changed from 'question' to 'query'
 			generate_mode: this.selectedMode || "list",
 			display_mode: "full",
 			site: this.selectedSite || "all",
@@ -509,7 +513,7 @@ class ModernChatInterface {
 				// Always store debug messages for the current request
 				this.debugMessages.push({
 					type: data.message_type || "unknown",
-					data: data,
+					data,
 					timestamp: new Date().toISOString(),
 				});
 
@@ -559,13 +563,13 @@ class ModernChatInterface {
 						const textSpan = document.createElement("span");
 						textSpan.style.fontStyle = "italic";
 						textSpan.textContent = data.message;
-						tempContainer.appendChild(textSpan);
+						tempContainer.append(textSpan);
 					}
 
 					// Update textDiv to include existing content plus the temp container
 					textDiv.innerHTML =
 						this.markdownToHtml(messageContent) + this.renderItems(allResults);
-					textDiv.appendChild(tempContainer);
+					textDiv.append(tempContainer);
 				} else if (data.message_type === "ask_user" && data.message) {
 					messageContent += data.message + "\n";
 					textDiv.innerHTML = messageContent + this.renderItems(allResults);
@@ -597,7 +601,7 @@ class ModernChatInterface {
 
 					const mappedData = {
 						...data,
-						description: description,
+						description,
 					};
 
 					// Add to results array
@@ -681,7 +685,7 @@ class ModernChatInterface {
 						datacommonsElements.forEach((element) => {
 							// Clone the element to ensure we get all attributes
 							const clonedElement = element.cloneNode(true);
-							chartContainer.appendChild(clonedElement);
+							chartContainer.append(clonedElement);
 							//console.log('Added web component:', clonedElement.tagName, clonedElement.outerHTML);
 						});
 
@@ -689,13 +693,13 @@ class ModernChatInterface {
 						if (datacommonsElements.length === 0) {
 							const allElements = doc.body.querySelectorAll("*:not(script)");
 							allElements.forEach((element) => {
-								chartContainer.appendChild(element.cloneNode(true));
+								chartContainer.append(element.cloneNode(true));
 							});
 						}
 
 						// Append the chart to the message content
 						textDiv.innerHTML = messageContent + this.renderItems(allResults);
-						textDiv.appendChild(chartContainer);
+						textDiv.append(chartContainer);
 
 						//console.log('Chart container appended to message with', datacommonsElements.length, 'web components');
 
@@ -737,18 +741,18 @@ class ModernChatInterface {
 						mapTitle.style.cssText =
 							"margin: 0 0 10px 0; color: #333; font-size: 1.1em;";
 
-						mapContainer.appendChild(mapTitle);
-						mapContainer.appendChild(mapDiv);
+						mapContainer.append(mapTitle);
+						mapContainer.append(mapDiv);
 
 						// Prepend map BEFORE the results
 						textDiv.innerHTML = ""; // Clear existing content
-						textDiv.appendChild(mapContainer); // Add map first
+						textDiv.append(mapContainer); // Add map first
 
 						// Then add the message content and results
 						const contentDiv = document.createElement("div");
 						contentDiv.innerHTML =
 							messageContent + this.renderItems(allResults);
-						textDiv.appendChild(contentDiv);
+						textDiv.append(contentDiv);
 
 						//console.log('Map container appended, calling MapDisplay.initializeResultsMap');
 
@@ -767,8 +771,8 @@ class ModernChatInterface {
 					this.currentStreamingMessage.content = messageContent;
 					this.currentStreamingMessage.allResults = allResults;
 				}
-			} catch (e) {
-				console.error("Error parsing streaming data:", e);
+			} catch (error) {
+				console.error("Error parsing streaming data:", error);
 			}
 		};
 
@@ -814,19 +818,21 @@ class ModernChatInterface {
 
 	markdownToHtml(markdown) {
 		return markdown
-			.replace(/^# (.*)$/gm, "<h1>$1</h1>")
-			.replace(/^## (.*)$/gm, "<h2>$1</h2>")
-			.replace(/\*\*(.*)\*\*/g, "<strong>$1</strong>")
-			.replace(/\*(.*)\*/g, "<em>$1</em>")
-			.replace(/^- (.*)$/gm, "<ul><li>$1</li></ul>")
-			.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
-			.replace(/```([\s\S]*?)```/g, "<pre><code>$1</code></pre>")
-			.replace(/\n/g, "<br>")
-			.replace(/<\/ul>\n<ul>/g, ""); // Merge consecutive unordered lists
+			.replaceAll(/^# (.*)$/gm, "<h1>$1</h1>")
+			.replaceAll(/^## (.*)$/gm, "<h2>$1</h2>")
+			.replaceAll(/\*\*(.*)\*\*/g, "<strong>$1</strong>")
+			.replaceAll(/\*(.*)\*/g, "<em>$1</em>")
+			.replaceAll(/^- (.*)$/gm, "<ul><li>$1</li></ul>")
+			.replaceAll(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+			.replaceAll(/```([\s\S]*?)```/g, "<pre><code>$1</code></pre>")
+			.replaceAll("\n", "<br>")
+			.replaceAll("</ul>\n<ul>", ""); // Merge consecutive unordered lists
 	}
 
 	renderItems(items) {
-		if (!items || items.length === 0) return "";
+		if (!items || items.length === 0) {
+			return "";
+		}
 
 		// Sort items by score in descending order
 		const sortedItems = [...items].sort((a, b) => {
@@ -845,7 +851,7 @@ class ModernChatInterface {
 
 			// No inline styles - let CSS handle all styling
 
-			resultsContainer.appendChild(itemElement);
+			resultsContainer.append(itemElement);
 		});
 
 		// Return the outer HTML of the container
@@ -854,7 +860,9 @@ class ModernChatInterface {
 
 	renderEnsembleResult(result) {
 		const recommendations = result.recommendations;
-		if (!recommendations) return "";
+		if (!recommendations) {
+			return "";
+		}
 
 		// Create ensemble result container
 		const container = document.createElement("div");
@@ -868,7 +876,7 @@ class ModernChatInterface {
 			themeHeader.textContent = recommendations.theme;
 			themeHeader.style.cssText =
 				"color: #333; margin-bottom: 20px; font-size: 1.2em;";
-			container.appendChild(themeHeader);
+			container.append(themeHeader);
 		}
 
 		// Add items
@@ -878,10 +886,10 @@ class ModernChatInterface {
 
 			recommendations.items.forEach((item) => {
 				const itemCard = this.createEnsembleItemCard(item);
-				itemsContainer.appendChild(itemCard);
+				itemsContainer.append(itemCard);
 			});
 
-			container.appendChild(itemsContainer);
+			container.append(itemsContainer);
 		}
 
 		// Add overall tips
@@ -897,7 +905,7 @@ class ModernChatInterface {
 			tipsHeader.textContent = "Planning Tips";
 			tipsHeader.style.cssText =
 				"color: #555; margin-bottom: 10px; font-size: 1.1em;";
-			tipsSection.appendChild(tipsHeader);
+			tipsSection.append(tipsHeader);
 
 			const tipsList = document.createElement("ul");
 			tipsList.style.cssText = "margin: 0; padding-left: 20px;";
@@ -906,11 +914,11 @@ class ModernChatInterface {
 				const tipItem = document.createElement("li");
 				tipItem.textContent = tip;
 				tipItem.style.cssText = "color: #666; margin-bottom: 5px;";
-				tipsList.appendChild(tipItem);
+				tipsList.append(tipItem);
 			});
 
-			tipsSection.appendChild(tipsList);
-			container.appendChild(tipsSection);
+			tipsSection.append(tipsList);
+			container.append(tipsSection);
 		}
 
 		return container.outerHTML;
@@ -942,7 +950,7 @@ class ModernChatInterface {
       font-size: 0.85em;
       margin-bottom: 10px;
     `;
-		contentContainer.appendChild(categoryBadge);
+		contentContainer.append(categoryBadge);
 
 		// Name with hyperlink
 		const nameContainer = document.createElement("h4");
@@ -964,20 +972,20 @@ class ModernChatInterface {
 			nameLink.onmouseout = function () {
 				this.style.textDecoration = "none";
 			};
-			nameContainer.appendChild(nameLink);
+			nameContainer.append(nameLink);
 		} else {
 			nameContainer.textContent = item.name;
 			nameContainer.style.color = "#333";
 		}
 
-		contentContainer.appendChild(nameContainer);
+		contentContainer.append(nameContainer);
 
 		// Description
 		const description = document.createElement("p");
 		description.textContent = item.description;
 		description.style.cssText =
 			"color: #666; margin: 10px 0; line-height: 1.5;";
-		contentContainer.appendChild(description);
+		contentContainer.append(description);
 
 		// Why recommended
 		const whySection = document.createElement("div");
@@ -992,9 +1000,9 @@ class ModernChatInterface {
 		whyText.textContent = item.why_recommended;
 		whyText.style.cssText = "color: #555;";
 
-		whySection.appendChild(whyLabel);
-		whySection.appendChild(whyText);
-		contentContainer.appendChild(whySection);
+		whySection.append(whyLabel);
+		whySection.append(whyText);
+		contentContainer.append(whySection);
 
 		// Details
 		if (item.details && Object.keys(item.details).length > 0) {
@@ -1006,18 +1014,18 @@ class ModernChatInterface {
 				detailLine.style.cssText = "color: #777; margin: 3px 0;";
 
 				const detailKey = document.createElement("strong");
-				detailKey.textContent = `${key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ")}: `;
+				detailKey.textContent = `${key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ")}: `;
 				detailKey.style.cssText = "color: #555;";
 
 				const detailValue = document.createElement("span");
 				detailValue.textContent = value;
 
-				detailLine.appendChild(detailKey);
-				detailLine.appendChild(detailValue);
-				detailsSection.appendChild(detailLine);
+				detailLine.append(detailKey);
+				detailLine.append(detailValue);
+				detailsSection.append(detailLine);
 			});
 
-			contentContainer.appendChild(detailsSection);
+			contentContainer.append(detailsSection);
 		}
 
 		// Additional info from schema_object
@@ -1033,7 +1041,7 @@ class ModernChatInterface {
 				const price =
 					item.schema_object.price || item.schema_object.offers.price;
 				priceDiv.textContent = `Price: ${typeof price === "object" ? price.value : price}`;
-				contentContainer.appendChild(priceDiv);
+				contentContainer.append(priceDiv);
 			}
 
 			// Rating
@@ -1049,13 +1057,13 @@ class ModernChatInterface {
 					const stars = "★".repeat(Math.round(ratingValue));
 					const reviewText = reviewCount ? ` (${reviewCount} reviews)` : "";
 					ratingDiv.innerHTML = `Rating: ${stars} ${ratingValue}/5${reviewText}`;
-					contentContainer.appendChild(ratingDiv);
+					contentContainer.append(ratingDiv);
 				}
 			}
 		}
 
 		// Append content container to flex container
-		flexContainer.appendChild(contentContainer);
+		flexContainer.append(contentContainer);
 
 		// Add image from schema_object if available (on the right side)
 		if (item.schema_object) {
@@ -1071,19 +1079,21 @@ class ModernChatInterface {
 				image.alt = item.name;
 				image.style.cssText =
 					"width: 120px; height: 120px; object-fit: cover; border-radius: 6px;";
-				imageContainer.appendChild(image);
-				flexContainer.appendChild(imageContainer);
+				imageContainer.append(image);
+				flexContainer.append(imageContainer);
 			}
 		}
 
 		// Append flex container to card
-		card.appendChild(flexContainer);
+		card.append(flexContainer);
 
 		return card;
 	}
 
 	extractImageUrl(schema_object) {
-		if (!schema_object) return null;
+		if (!schema_object) {
+			return null;
+		}
 
 		// Check various possible image fields
 		if (schema_object.image) {
@@ -1173,8 +1183,7 @@ class ModernChatInterface {
 				}
 
 				// Update the last assistant message
-				const lastMessage =
-					conversation.messages[conversation.messages.length - 1];
+				const lastMessage = conversation.messages.at(-1);
 				if (lastMessage && lastMessage.type === "assistant") {
 					lastMessage.content = finalContent;
 					lastMessage.parsedAnswers = parsedAnswers;
@@ -1183,7 +1192,7 @@ class ModernChatInterface {
 						content: finalContent,
 						type: "assistant",
 						timestamp: Date.now(),
-						parsedAnswers: parsedAnswers,
+						parsedAnswers,
 					});
 				}
 				this.saveConversations();
@@ -1194,7 +1203,9 @@ class ModernChatInterface {
 	}
 
 	renderEnsembleResult(result) {
-		if (!result || !result.recommendations) return "";
+		if (!result || !result.recommendations) {
+			return "";
+		}
 
 		const recommendations = result.recommendations;
 
@@ -1210,7 +1221,7 @@ class ModernChatInterface {
 			themeHeader.textContent = recommendations.theme;
 			themeHeader.style.cssText =
 				"color: #333; margin-bottom: 20px; font-size: 1.2em;";
-			container.appendChild(themeHeader);
+			container.append(themeHeader);
 		}
 
 		// Add items
@@ -1220,10 +1231,10 @@ class ModernChatInterface {
 
 			recommendations.items.forEach((item) => {
 				const itemCard = this.createEnsembleItemCard(item);
-				itemsContainer.appendChild(itemCard);
+				itemsContainer.append(itemCard);
 			});
 
-			container.appendChild(itemsContainer);
+			container.append(itemsContainer);
 		}
 
 		// Add overall tips
@@ -1239,7 +1250,7 @@ class ModernChatInterface {
 			tipsHeader.textContent = "Planning Tips";
 			tipsHeader.style.cssText =
 				"color: #555; margin-bottom: 10px; font-size: 1.1em;";
-			tipsSection.appendChild(tipsHeader);
+			tipsSection.append(tipsHeader);
 
 			const tipsList = document.createElement("ul");
 			tipsList.style.cssText = "margin: 0; padding-left: 20px;";
@@ -1248,11 +1259,11 @@ class ModernChatInterface {
 				const tipItem = document.createElement("li");
 				tipItem.textContent = tip;
 				tipItem.style.cssText = "color: #666; margin-bottom: 5px;";
-				tipsList.appendChild(tipItem);
+				tipsList.append(tipItem);
 			});
 
-			tipsSection.appendChild(tipsList);
-			container.appendChild(tipsSection);
+			tipsSection.append(tipsList);
+			container.append(tipsSection);
 		}
 
 		return container.outerHTML;
@@ -1285,7 +1296,7 @@ class ModernChatInterface {
         font-size: 0.85em;
         margin-bottom: 10px;
       `;
-			contentContainer.appendChild(categoryBadge);
+			contentContainer.append(categoryBadge);
 		}
 
 		// Name with hyperlink
@@ -1308,13 +1319,13 @@ class ModernChatInterface {
 			nameLink.onmouseout = function () {
 				this.style.textDecoration = "none";
 			};
-			nameContainer.appendChild(nameLink);
+			nameContainer.append(nameLink);
 		} else {
 			nameContainer.textContent = item.name;
 			nameContainer.style.color = "#333";
 		}
 
-		contentContainer.appendChild(nameContainer);
+		contentContainer.append(nameContainer);
 
 		// Description
 		if (item.description) {
@@ -1322,7 +1333,7 @@ class ModernChatInterface {
 			description.textContent = item.description;
 			description.style.cssText =
 				"color: #666; margin: 10px 0; line-height: 1.5;";
-			contentContainer.appendChild(description);
+			contentContainer.append(description);
 		}
 
 		// Why recommended
@@ -1339,9 +1350,9 @@ class ModernChatInterface {
 			whyText.textContent = item.why_recommended;
 			whyText.style.cssText = "color: #555;";
 
-			whySection.appendChild(whyLabel);
-			whySection.appendChild(whyText);
-			contentContainer.appendChild(whySection);
+			whySection.append(whyLabel);
+			whySection.append(whyText);
+			contentContainer.append(whySection);
 		}
 
 		// Details
@@ -1354,18 +1365,18 @@ class ModernChatInterface {
 				detailLine.style.cssText = "color: #777; margin: 3px 0;";
 
 				const detailKey = document.createElement("strong");
-				detailKey.textContent = `${key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ")}: `;
+				detailKey.textContent = `${key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ")}: `;
 				detailKey.style.cssText = "color: #555;";
 
 				const detailValue = document.createElement("span");
 				detailValue.textContent = value;
 
-				detailLine.appendChild(detailKey);
-				detailLine.appendChild(detailValue);
-				detailsSection.appendChild(detailLine);
+				detailLine.append(detailKey);
+				detailLine.append(detailValue);
+				detailsSection.append(detailLine);
 			});
 
-			contentContainer.appendChild(detailsSection);
+			contentContainer.append(detailsSection);
 		}
 
 		// Additional info from schema_object
@@ -1381,7 +1392,7 @@ class ModernChatInterface {
 				const price =
 					item.schema_object.price || item.schema_object.offers.price;
 				priceDiv.textContent = `Price: ${typeof price === "object" ? price.value : price}`;
-				contentContainer.appendChild(priceDiv);
+				contentContainer.append(priceDiv);
 			}
 
 			// Rating
@@ -1397,13 +1408,13 @@ class ModernChatInterface {
 					const stars = "★".repeat(Math.round(ratingValue));
 					const reviewText = reviewCount ? ` (${reviewCount} reviews)` : "";
 					ratingDiv.innerHTML = `Rating: ${stars} ${ratingValue}/5${reviewText}`;
-					contentContainer.appendChild(ratingDiv);
+					contentContainer.append(ratingDiv);
 				}
 			}
 		}
 
 		// Append content container to flex container
-		flexContainer.appendChild(contentContainer);
+		flexContainer.append(contentContainer);
 
 		// Add image from schema_object if available (on the right side)
 		if (item.schema_object) {
@@ -1419,19 +1430,21 @@ class ModernChatInterface {
 				image.alt = item.name;
 				image.style.cssText =
 					"width: 120px; height: 120px; object-fit: cover; border-radius: 6px;";
-				imageContainer.appendChild(image);
-				flexContainer.appendChild(imageContainer);
+				imageContainer.append(image);
+				flexContainer.append(imageContainer);
 			}
 		}
 
 		// Append flex container to card
-		card.appendChild(flexContainer);
+		card.append(flexContainer);
 
 		return card;
 	}
 
 	extractImageUrl(schema_object) {
-		if (!schema_object) return null;
+		if (!schema_object) {
+			return null;
+		}
 
 		// Check various possible image fields
 		if (schema_object.image) {
@@ -1487,7 +1500,9 @@ class ModernChatInterface {
 	updateConversationsList(container = null) {
 		// Use provided container or default to the sidebar conversations list
 		const targetContainer = container || this.elements.conversationsList;
-		if (!targetContainer) return;
+		if (!targetContainer) {
+			return;
+		}
 
 		targetContainer.innerHTML = "";
 
@@ -1508,8 +1523,12 @@ class ModernChatInterface {
 
 		// Sort sites alphabetically, but keep 'all' at the top
 		const sites = Object.keys(conversationsBySite).sort((a, b) => {
-			if (a === "all") return -1;
-			if (b === "all") return 1;
+			if (a === "all") {
+				return -1;
+			}
+			if (b === "all") {
+				return 1;
+			}
 			return a.toLowerCase().localeCompare(b.toLowerCase());
 		});
 
@@ -1524,7 +1543,7 @@ class ModernChatInterface {
 			// Add site name
 			const siteName = document.createElement("span");
 			siteName.textContent = site;
-			siteHeader.appendChild(siteName);
+			siteHeader.append(siteName);
 
 			// Add chevron icon
 			const chevron = document.createElementNS(
@@ -1537,7 +1556,7 @@ class ModernChatInterface {
 			chevron.setAttribute("stroke", "currentColor");
 			chevron.setAttribute("stroke-width", "2");
 			chevron.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
-			siteHeader.appendChild(chevron);
+			siteHeader.append(chevron);
 
 			// Create container for conversations
 			const conversationsContainer = document.createElement("div");
@@ -1565,7 +1584,7 @@ class ModernChatInterface {
 				}
 			});
 
-			targetContainer.appendChild(siteHeader);
+			targetContainer.append(siteHeader);
 
 			// Add conversations for this site
 			conversations.forEach((conv) => {
@@ -1593,20 +1612,20 @@ class ModernChatInterface {
 					this.deleteConversation(conv.id);
 				});
 
-				item.appendChild(titleSpan);
-				item.appendChild(deleteBtn);
+				item.append(titleSpan);
+				item.append(deleteBtn);
 
-				conversationsContainer.appendChild(item);
+				conversationsContainer.append(item);
 			});
 
 			// Append the conversations container after the header
-			targetContainer.appendChild(conversationsContainer);
+			targetContainer.append(conversationsContainer);
 
 			// Add spacing between groups
 			if (sites.indexOf(site) < sites.length - 1) {
 				const spacer = document.createElement("div");
 				spacer.style.cssText = "height: 8px;";
-				targetContainer.appendChild(spacer);
+				targetContainer.append(spacer);
 			}
 		});
 	}
@@ -1622,8 +1641,8 @@ class ModernChatInterface {
 				);
 				// Save the cleaned list back
 				this.saveConversations();
-			} catch (e) {
-				console.error("Error loading conversations:", e);
+			} catch (error) {
+				console.error("Error loading conversations:", error);
 				this.conversations = [];
 			}
 		}
@@ -1668,7 +1687,7 @@ class ModernChatInterface {
 		const userMessages =
 			this.elements.messagesContainer.querySelectorAll(".user-message");
 		if (userMessages.length > 0) {
-			const lastUserMessage = userMessages[userMessages.length - 1];
+			const lastUserMessage = userMessages.at(-1);
 
 			// Always scroll to put the user message at the top of the viewport
 			// This ensures consistent positioning for follow-up queries
@@ -1753,7 +1772,7 @@ class ModernChatInterface {
     `;
 
 		// Add to messages area
-		this.elements.messagesContainer.appendChild(centeredContainer);
+		this.elements.messagesContainer.append(centeredContainer);
 
 		// Store references
 		this.centeredInput = document.getElementById("centered-chat-input");
@@ -1864,7 +1883,9 @@ class ModernChatInterface {
 
 	sendFromCenteredInput() {
 		const message = this.centeredInput.value.trim();
-		if (!message) return;
+		if (!message) {
+			return;
+		}
 
 		// Hide centered input
 		this.hideCenteredInput();
@@ -1877,15 +1898,18 @@ class ModernChatInterface {
 		// Find the last assistant message
 		const assistantMessages =
 			this.elements.messagesContainer.querySelectorAll(".assistant-message");
-		if (assistantMessages.length === 0) return;
+		if (assistantMessages.length === 0) {
+			return;
+		}
 
-		const lastAssistantMessage =
-			assistantMessages[assistantMessages.length - 1];
+		const lastAssistantMessage = assistantMessages.at(-1);
 		const messageContent =
 			lastAssistantMessage.querySelector(".message-content");
 		const messageText = lastAssistantMessage.querySelector(".message-text");
 
-		if (!messageContent || !messageText) return;
+		if (!messageContent || !messageText) {
+			return;
+		}
 
 		// Check if we're currently showing debug info
 		const isShowingDebug = messageText.classList.contains("showing-debug");
@@ -1987,7 +2011,9 @@ class ModernChatInterface {
 				obj.forEach((item, index) => {
 					const indent = "  ".repeat(depth + 1);
 					html += indent + createCollapsibleHtml(item, depth + 1);
-					if (index < obj.length - 1) html += ",";
+					if (index < obj.length - 1) {
+						html += ",";
+					}
 					html += "\n";
 				});
 				html += "  ".repeat(depth) + "]";
@@ -2029,7 +2055,9 @@ class ModernChatInterface {
 					html += createCollapsibleHtml(value, depth + 1);
 				}
 
-				if (index < entries.length - 1) html += ",";
+				if (index < entries.length - 1) {
+					html += ",";
+				}
 				html += "\n";
 			});
 			html += "  ".repeat(depth) + "}";
@@ -2053,7 +2081,9 @@ class ModernChatInterface {
 	}
 
 	populateSiteDropdown() {
-		if (!this.sites || this.sites.length === 0) return;
+		if (!this.sites || this.sites.length === 0) {
+			return;
+		}
 
 		this.siteDropdownItems.innerHTML = "";
 		this.sites.forEach((site) => {
@@ -2085,12 +2115,14 @@ class ModernChatInterface {
 					this.saveConversations();
 				}
 			});
-			this.siteDropdownItems.appendChild(item);
+			this.siteDropdownItems.append(item);
 		});
 	}
 
 	addRememberedItem(item) {
-		if (!item || this.rememberedItems.includes(item)) return;
+		if (!item || this.rememberedItems.includes(item)) {
+			return;
+		}
 
 		this.rememberedItems.push(item);
 		this.saveRememberedItems();
@@ -2115,8 +2147,8 @@ class ModernChatInterface {
 		if (saved) {
 			try {
 				this.rememberedItems = JSON.parse(saved);
-			} catch (e) {
-				console.error("Error loading remembered items:", e);
+			} catch (error) {
+				console.error("Error loading remembered items:", error);
 				this.rememberedItems = [];
 			}
 		}
@@ -2135,11 +2167,11 @@ class ModernChatInterface {
 			header.textContent = "Remembered";
 			header.style.cssText =
 				"font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px;";
-			rememberedSection.appendChild(header);
+			rememberedSection.append(header);
 
 			const itemsList = document.createElement("div");
 			itemsList.id = "remembered-items-list";
-			rememberedSection.appendChild(itemsList);
+			rememberedSection.append(itemsList);
 
 			// Insert after conversations list in the sidebar
 			const sidebar = this.elements.sidebar;
@@ -2198,9 +2230,9 @@ class ModernChatInterface {
 					deleteBtn.style.opacity = "1";
 				});
 
-				itemDiv.appendChild(itemText);
-				itemDiv.appendChild(deleteBtn);
-				itemsList.appendChild(itemDiv);
+				itemDiv.append(itemText);
+				itemDiv.append(deleteBtn);
+				itemsList.append(itemDiv);
 			});
 		}
 	}

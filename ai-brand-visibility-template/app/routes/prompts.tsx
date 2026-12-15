@@ -1,4 +1,4 @@
-import { useLoaderData, useRevalidator } from "react-router";
+import { useRevalidator } from "react-router";
 import { useState, useCallback } from "react";
 import type { Route } from "./+types/prompts";
 import { PageHeader, PageBody } from "~/components/page";
@@ -17,23 +17,25 @@ type Prompt = {
 };
 
 type SetupResponse = {
-	prompts?: { text: string; tag: string }[];
+	prompts?: Array<{ text: string; tag: string }>;
 };
 
 export async function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
-	const sites = ((await env.AEO_KV.get("sites", "json")) as any[]) ?? [];
+	const sites = ((await env.AEO_KV.get("sites", "json")) as Array<any>) ?? [];
 	const url = new URL(request.url);
 	const siteParam = url.searchParams.get("site");
 	const site = siteParam
 		? sites.find((s: any) => s.domain === siteParam)
 		: sites[0];
-	if (!site) return { site: null, prompts: [] };
+	if (!site) {
+		return { site: null, prompts: [] };
+	}
 	const prompts =
 		((await env.AEO_KV.get(
 			`site:${site.domain}:prompts`,
 			"json",
-		)) as Prompt[]) ?? [];
+		)) as Array<Prompt>) ?? [];
 	return { site, prompts };
 }
 
@@ -43,7 +45,7 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 	const [input, setInput] = useState("");
 	const [generating, setGenerating] = useState(false);
 	const [suggestions, setSuggestions] = useState<
-		{ text: string; tag: string }[]
+		Array<{ text: string; tag: string }>
 	>([]);
 	const [addedSet, setAddedSet] = useState<Set<string>>(new Set());
 
@@ -93,7 +95,7 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 			).then((r) => r.json())) as SetupResponse;
 			setSuggestions(d.prompts ?? []);
 			setAddedSet(new Set());
-		} catch (e) {
+		} catch {
 			/* ignore */
 		}
 		setGenerating(false);
@@ -101,12 +103,16 @@ export default function Prompts({ loaderData }: Route.ComponentProps) {
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
-		if (!input.trim()) return;
+		if (!input.trim()) {
+			return;
+		}
 		addPrompt(input.trim());
 		setInput("");
 	};
 
-	if (!site) return <NoSiteSelected />;
+	if (!site) {
+		return <NoSiteSelected />;
+	}
 
 	return (
 		<>

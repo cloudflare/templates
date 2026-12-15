@@ -59,7 +59,9 @@ export class RealEstateRenderer extends TypeRenderer {
 
 		// Find the content div
 		const contentDiv = element.querySelector(".item-content");
-		if (!contentDiv) return element;
+		if (!contentDiv) {
+			return element;
+		}
 
 		// Add real estate specific details
 		const detailsDiv = this.jsonRenderer.possiblyAddExplanation(
@@ -67,12 +69,16 @@ export class RealEstateRenderer extends TypeRenderer {
 			contentDiv,
 			true,
 		);
-		if (!detailsDiv) return element;
+		if (!detailsDiv) {
+			return element;
+		}
 
 		detailsDiv.className = "item-real-estate-details";
 
 		const schema = item.schema_object;
-		if (!schema) return element;
+		if (!schema) {
+			return element;
+		}
 
 		const price = schema.price;
 		const address = schema.address || {};
@@ -84,30 +90,30 @@ export class RealEstateRenderer extends TypeRenderer {
 		if (typeof price === "object") {
 			priceValue = price.price || price.value || price;
 			if (typeof priceValue === "number") {
-				priceValue = Math.round(priceValue / 100000) * 100000;
+				priceValue = Math.round(priceValue / 100_000) * 100_000;
 				priceValue = priceValue.toLocaleString("en-US");
 			}
 		}
 
 		const streetAddress = address.streetAddress || "";
 		const addressLocality = address.addressLocality || "";
-		detailsDiv.appendChild(
+		detailsDiv.append(
 			this.jsonRenderer.makeAsSpan(`${streetAddress}, ${addressLocality}`),
 		);
-		detailsDiv.appendChild(document.createElement("br"));
+		detailsDiv.append(document.createElement("br"));
 
 		const bedroomsText = numBedrooms || "0";
 		const bathroomsText = numBathrooms || "0";
 		const sqftText = sqft || "0";
-		detailsDiv.appendChild(
+		detailsDiv.append(
 			this.jsonRenderer.makeAsSpan(
 				`${bedroomsText} bedrooms, ${bathroomsText} bathrooms, ${sqftText} sqft`,
 			),
 		);
-		detailsDiv.appendChild(document.createElement("br"));
+		detailsDiv.append(document.createElement("br"));
 
 		if (priceValue) {
-			detailsDiv.appendChild(
+			detailsDiv.append(
 				this.jsonRenderer.makeAsSpan(`Listed at ${priceValue}`),
 			);
 		}
@@ -141,7 +147,9 @@ export class PodcastEpisodeRenderer extends TypeRenderer {
 
 		// Find the content div
 		const contentDiv = element.querySelector(".item-content");
-		if (!contentDiv) return element;
+		if (!contentDiv) {
+			return element;
+		}
 
 		// Add podcast specific details - in this case just ensure explanation is shown
 		this.jsonRenderer.possiblyAddExplanation(item, contentDiv, true);

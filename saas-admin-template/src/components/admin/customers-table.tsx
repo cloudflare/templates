@@ -19,7 +19,7 @@ export type Customer = {
 
 const columnHelper = createColumnHelper<Customer>();
 
-const columns: ColumnDef<Customer>[] = [
+const columns: Array<ColumnDef<Customer>> = [
 	columnHelper.accessor("id", {
 		header: "ID",
 		cell: (info) => info.getValue(),
@@ -60,7 +60,7 @@ const columns: ColumnDef<Customer>[] = [
 ];
 
 interface DataTableProps {
-	data: Customer[];
+	data: Array<Customer>;
 }
 
 export function CustomersTable({ data }: DataTableProps) {

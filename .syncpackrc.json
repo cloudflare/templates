@@ -52,7 +52,7 @@
 				"!cli"
 			],
 			"dependencies": ["vitest"],
-			"pinVersion": "5.0.5"
+			"pinVersion": "5.1.2"
 		},
 		{
 			"label": "Align vite in standalone starters",
@@ -63,7 +63,7 @@
 				"!cli"
 			],
 			"dependencies": ["vite"],
-			"pinVersion": "npm:@voidzero-dev/vite-plus-core@1.4.0"
+			"pinVersion": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
 		},
 		{
 			"label": "Align vite-plus in standalone starters",
@@ -74,7 +74,7 @@
 				"!cli"
 			],
 			"dependencies": ["vite-plus"],
-			"pinVersion": "1.4.0"
+			"pinVersion": "1.10.0"
 		},
 		{
 			"label": "Use current Agents SDK for the voice agent template",

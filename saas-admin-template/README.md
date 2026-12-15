@@ -110,7 +110,7 @@ This project includes a read-only admin dashboard for customers and subscription
 
 The dashboard pages under `/admin` ask for a username and password. Sign in with the username `admin` and your `API_TOKEN` as the password. Until `API_TOKEN` is set, the dashboard is disabled.
 
-It also includes a "Customer Workflow", built with [Cloudflare Workflows](https://developers.cloudflare.com/workflows). This workflow can be triggered via the REST API to do arbitrary actions in the background for any given user. See [`customer_workflow.ts`]() to learn more about what you can do in this workflow.
+It also includes a "Customer Workflow", built with [Cloudflare Workflows](https://developers.cloudflare.com/workflows). This workflow can be triggered via the REST API to do arbitrary actions in the background for any given user. See [`customer_workflow.ts`](<>) to learn more about what you can do in this workflow.
 
 ## Toolchain
 
@@ -118,7 +118,8 @@ This starter uses [Vite+](https://viteplus.dev). Use Node.js 22.19 or later in
 Node.js 22, Node.js 24.11 or later in Node.js 24, or Node.js 26 or later. Install
 the dependencies with `npm install`. A global `vp` installation is optional.
 
-- `npm run check:toolchain` checks formatting and lint rules.
+- `npm run check:toolchain` checks formatting and runs the
+  [Cloudflare Workers lint rules](https://github.com/cloudflare/oxlint-config#vite).
 - `npm run format` formats the project.
 - `npm run check` runs formatting, lint rules, and the project's other checks.
 

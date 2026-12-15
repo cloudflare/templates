@@ -1,10 +1,10 @@
 export type Params = {
 	query?: string;
-	site?: string | string[];
+	site?: string | Array<string>;
 	generate_mode?: "list" | "summarize" | "generate" | "none";
 	streaming?: "true" | "false";
-	prev?: string[];
-	last_ans?: { title: string; url: string }[];
+	prev?: Array<string>;
+	last_ans?: Array<{ title: string; url: string }>;
 	item_to_remember?: string;
 	model?: string;
 	oauth_id?: string;
@@ -33,15 +33,15 @@ export type MessageResponse = {
 	query_id?: string;
 	api_version?: string;
 	decontextualized_query?: string;
-	original_query?: string | string[];
+	original_query?: string | Array<string>;
 	message?: string;
 	license?: string;
 	content?: string;
-	results?: any[];
+	results?: Array<any>;
 	answer?: string;
-	items?: any[];
+	items?: Array<any>;
 	html?: string;
-	locations?: { title: string; address: string }[];
+	locations?: Array<{ title: string; address: string }>;
 };
 
 export type LicenseMessage = {
@@ -57,7 +57,7 @@ export type DataRetention = {
 
 export type ResultBatch = {
 	message_type: "result_batch";
-	results: {
+	results: Array<{
 		url?: string;
 		name?: string;
 		site?: string;
@@ -66,12 +66,12 @@ export type ResultBatch = {
 		description?: string;
 		schema_object?: any;
 		ranking_type?: string;
-	}[];
+	}>;
 	query_id?: string;
 };
 export type ResultMap = {
 	message_type: "results_map";
-	results: {
+	results: Array<{
 		url?: string;
 		name?: string;
 		site?: string;
@@ -80,6 +80,6 @@ export type ResultMap = {
 		description?: string;
 		schema_object?: any;
 		ranking_type?: string;
-	}[];
+	}>;
 	query_id?: string;
 };

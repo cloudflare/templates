@@ -8,20 +8,20 @@ interface APIEndpoint {
 	method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
 	path: string;
 	description: string;
-	parameters?: {
+	parameters?: Array<{
 		name: string;
 		type: string;
 		required: boolean;
 		description: string;
-	}[];
+	}>;
 	requestBody?: {
 		example: any;
 		description?: string;
 	};
-	responses: APIResponse[];
+	responses: Array<APIResponse>;
 }
 
-const apiEndpoints: APIEndpoint[] = [
+const apiEndpoints: Array<APIEndpoint> = [
 	{
 		method: "GET",
 		path: "/api/customers",
@@ -267,7 +267,7 @@ const apiEndpoints: APIEndpoint[] = [
 							subscription_id: 1,
 							status: "active",
 							subscription_starts_at: "2024-12-23 21:57:21",
-							subscription_ends_at: 1734993633434,
+							subscription_ends_at: 1_734_993_633_434,
 							created_at: "2024-12-23 21:57:21",
 							updated_at: "2024-12-23 21:57:21",
 						},

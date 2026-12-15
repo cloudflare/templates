@@ -45,8 +45,8 @@ export const summarize = ({
 				},
 			],
 		});
-	} catch (e) {
-		throw new Error(`${MODEL}: ${(e as Error).message}`);
+	} catch (error) {
+		throw new Error(`${MODEL}: ${(error as Error).message}`, { cause: error });
 	}
 };
 
@@ -73,7 +73,9 @@ export const summarizeStreaming = async ({
 
 	while (true) {
 		const { done, value } = await reader.read();
-		if (done) break;
+		if (done) {
+			break;
+		}
 
 		buffer += decoder.decode(value, { stream: true });
 		const lines = buffer.split("\n");
@@ -90,7 +92,7 @@ export const summarizeStreaming = async ({
 							query_id: "",
 						} satisfies MessageResponse);
 					}
-				} catch (e) {}
+				} catch {}
 			}
 		}
 	}
@@ -106,8 +108,8 @@ export const summarizeStreaming = async ({
 					query_id: "",
 				} satisfies MessageResponse);
 			}
-		} catch (e) {
-			console.warn("Error parsing final buffer:", e);
+		} catch (error) {
+			console.warn("Error parsing final buffer:", error);
 		}
 	}
 

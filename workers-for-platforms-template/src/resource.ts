@@ -1,7 +1,7 @@
 // Copyright (c) 2022 Cloudflare, Inc.
 // Licensed under the APACHE LICENSE, VERSION 2.0 license found in the LICENSE file or at http://www.apache.org/licenses/LICENSE-2.0
 
-import { Env } from "./env";
+import type { Env } from "./env";
 
 const BaseURI = (env: Env) =>
 	`https://api.cloudflare.com/client/v4/accounts/${env.ACCOUNT_ID}/workers`;
@@ -18,12 +18,20 @@ const MakeHeaders = (env: Env): Record<string, string> => {
 };
 
 // Debug helper to check env vars
-export function checkEnvConfig(env: Env): { ok: boolean; missing: string[] } {
-	const missing: string[] = [];
-	if (!env.ACCOUNT_ID) missing.push("ACCOUNT_ID");
-	if (!env.DISPATCH_NAMESPACE_API_TOKEN)
+export function checkEnvConfig(env: Env): {
+	ok: boolean;
+	missing: Array<string>;
+} {
+	const missing: Array<string> = [];
+	if (!env.ACCOUNT_ID) {
+		missing.push("ACCOUNT_ID");
+	}
+	if (!env.DISPATCH_NAMESPACE_API_TOKEN) {
 		missing.push("DISPATCH_NAMESPACE_API_TOKEN");
-	if (!env.DISPATCH_NAMESPACE_NAME) missing.push("DISPATCH_NAMESPACE_NAME");
+	}
+	if (!env.DISPATCH_NAMESPACE_NAME) {
+		missing.push("DISPATCH_NAMESPACE_NAME");
+	}
 	return { ok: missing.length === 0, missing };
 }
 
@@ -100,7 +108,7 @@ async function hashContent(base64Content: string): Promise<string> {
 export async function PutScriptWithAssetsInDispatchNamespace(
 	env: Env,
 	scriptName: string,
-	assets: AssetFile[],
+	assets: Array<AssetFile>,
 ): Promise<{ success: boolean; error?: string }> {
 	const scriptFileName = `${scriptName}.mjs`;
 
@@ -133,7 +141,7 @@ export async function PutScriptWithAssetsInDispatchNamespace(
 			success: boolean;
 			result?: {
 				jwt: string;
-				buckets?: string[][];
+				buckets?: Array<Array<string>>;
 			};
 			errors?: Array<{ message: string }>;
 		};

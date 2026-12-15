@@ -30,21 +30,21 @@ import {
 	GetProjectByCustomHostname,
 } from "./db";
 import type { Env } from "./env";
+import type { AssetFile } from "./resource";
 import {
 	GetScriptsInDispatchNamespace,
 	PutScriptInDispatchNamespace,
 	PutScriptWithAssetsInDispatchNamespace,
-	AssetFile,
 	checkEnvConfig,
 } from "./resource";
-import { handleDispatchError, withDb } from "./router";
+import { withDb } from "./router";
 import { renderPage, BuildTable, BuildWebsitePage, escapeHtml } from "./render";
-import { Project } from "./types";
+import type { Project } from "./types";
 import {
 	createCustomHostname,
 	getCustomHostnameStatus,
 } from "./cloudflare-api";
-import { D1QB } from "workers-qb";
+import type { D1QB } from "workers-qb";
 
 // Initialize Hono app with type-safe environment bindings
 const app = new Hono<{ Bindings: Env }>();
@@ -82,7 +82,7 @@ async function autoInitializeDatabase(db: D1QB): Promise<void> {
 		}
 
 		isInitialized = true;
-	} catch (error) {
+	} catch {
 		// Don't throw - let the app continue, it might work anyway
 		// Set flag to true to avoid repeated attempts
 		isInitialized = true;
@@ -143,7 +143,7 @@ app.use("*", withDbAndInit, async (c, next) => {
 	} else {
 		// Workers.dev mode: route based on path (e.g., myworker.workers.dev/site1)
 		if (path.startsWith("/") && path.length > 1) {
-			const subdomain = path.substring(1).split("/")[0];
+			const subdomain = path.slice(1).split("/")[0];
 
 			// Reserved paths for platform functionality
 			if (
@@ -172,7 +172,7 @@ app.use("*", withDbAndInit, async (c, next) => {
 			// In workers.dev mode, strip the project name from the path
 			// so /site1/page becomes /page for the dispatched Worker
 			if (!customDomain || !host.endsWith(`.${customDomain}`)) {
-				const subdomain = path.substring(1).split("/")[0];
+				const subdomain = path.slice(1).split("/")[0];
 				const newUrl = new URL(c.req.url);
 				newUrl.pathname = path.substring(subdomain.length + 1) || "/";
 				requestToForward = new Request(newUrl.toString(), {
@@ -186,7 +186,7 @@ app.use("*", withDbAndInit, async (c, next) => {
 			// The dispatcher.get() returns a stub for the Worker with that name
 			const worker = c.env.dispatcher.get(project.subdomain);
 			return await worker.fetch(requestToForward);
-		} catch (e) {
+		} catch {
 			// Worker may not be deployed yet - deploy it from stored script content
 			await PutScriptInDispatchNamespace(
 				c.env,
@@ -197,7 +197,7 @@ app.use("*", withDbAndInit, async (c, next) => {
 
 			let requestToForward = c.req.raw;
 			if (!customDomain || !host.endsWith(`.${customDomain}`)) {
-				const subdomain = path.substring(1).split("/")[0];
+				const subdomain = path.slice(1).split("/")[0];
 				const newUrl = new URL(c.req.url);
 				newUrl.pathname = path.substring(subdomain.length + 1) || "/";
 				requestToForward = new Request(newUrl.toString(), {
@@ -275,7 +275,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 	 * DB data with custom hostname status
 	 */
 	try {
-		const projects = (await FetchTable(c.var.db, "projects")) as Project[];
+		const projects = (await FetchTable(c.var.db, "projects")) as Array<Project>;
 		if (projects && projects.length > 0) {
 			body += `
         <div class="dataContainer">
@@ -296,8 +296,8 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 					: "-";
 				let hostnameStatus = "-";
 				let sslStatus = "-";
-				let hostnameErrors: string[] = [];
-				let sslErrors: string[] = [];
+				let hostnameErrors: Array<string> = [];
+				let sslErrors: Array<string> = [];
 				let sslMethod = "";
 
 				if (project.custom_hostname) {
@@ -317,28 +317,33 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 				}
 
 				const statusBadge = (status: string) => {
-					if (status === "active")
+					if (status === "active") {
 						return `<span class="status-badge status-active">Active</span>`;
+					}
 					if (
 						status === "pending" ||
 						status === "pending_validation" ||
 						status === "pending_issuance" ||
 						status === "pending_deployment"
-					)
-						return `<span class="status-badge status-pending">${status.replace(/_/g, " ")}</span>`;
+					) {
+						return `<span class="status-badge status-pending">${status.replaceAll("_", " ")}</span>`;
+					}
 					if (
 						status === "error" ||
 						status === "deleted" ||
 						status === "validation_timed_out" ||
 						status === "expired"
-					)
-						return `<span class="status-badge status-error">${status.replace(/_/g, " ")}</span>`;
-					if (status === "-") return "-";
-					return `<span class="status-badge status-pending">${status.replace(/_/g, " ")}</span>`;
+					) {
+						return `<span class="status-badge status-error">${status.replaceAll("_", " ")}</span>`;
+					}
+					if (status === "-") {
+						return "-";
+					}
+					return `<span class="status-badge status-pending">${status.replaceAll("_", " ")}</span>`;
 				};
 
 				// Helper to get user-friendly error message
-				const getFriendlyError = (errors: string[]) => {
+				const getFriendlyError = (errors: Array<string>) => {
 					const rawError = errors.join(" ").toLowerCase();
 
 					const fallbackOrigin =
@@ -409,7 +414,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
               ${
 								hasSSLDetails
 									? `<div id="${rowId}-ssl" class="status-details${sslStatus === "validation_timed_out" || sslStatus === "expired" ? " error" : ""}" style="display: none;">
-                <div class="status-details-item">${getSSLMessage(sslStatus, sslMethod) || `Status: ${sslStatus.replace(/_/g, " ")}`}</div>
+                <div class="status-details-item">${getSSLMessage(sslStatus, sslMethod) || `Status: ${sslStatus.replaceAll("_", " ")}`}</div>
               </div>`
 									: ""
 							}
@@ -428,7 +433,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
           <p>No projects yet.</p>
         </div>`;
 		}
-	} catch (e) {
+	} catch {
 		body += `
       <div class="banner banner-info">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg>
@@ -457,7 +462,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
           <p>No scripts deployed yet.</p>
         </div>`;
 		}
-	} catch (e) {
+	} catch {
 		body += `
       <div class="success-card-label" style="margin-top: 24px;">Dispatch Namespace</div>
       <div class="banner banner-warning">
@@ -589,7 +594,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 			const deployResult = await PutScriptWithAssetsInDispatchNamespace(
 				c.env,
 				subdomain,
-				validAssets as AssetFile[],
+				validAssets as Array<AssetFile>,
 			);
 
 			if (!deployResult.success) {
@@ -616,7 +621,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 		}
 
 		const project: Project = {
-			id: `project-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+			id: `project-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
 			name,
 			subdomain,
 			custom_hostname: custom_hostname || null,

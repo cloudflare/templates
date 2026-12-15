@@ -8,14 +8,16 @@ export async function GET({ locals, params, request }) {
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const subscriptionService = new SubscriptionService(DB);
 
 	try {
 		const subscriptions = await subscriptionService.getAll();
 		return Response.json({ subscriptions });
-	} catch (error) {
+	} catch {
 		return Response.json(
 			{ message: "Couldn't load subscriptions" },
 			{ status: 500 },
@@ -30,7 +32,9 @@ export async function POST({ locals, request }) {
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const subscriptionService = new SubscriptionService(DB);
 

@@ -31,7 +31,7 @@ export async function loader({ request, context }) {
 			genres: genreGroups,
 			dataSource: data.source,
 		};
-	} catch (error) {
+	} catch {
 		// Return empty genres on error
 		return { genres: [], dataSource: "error" };
 	}

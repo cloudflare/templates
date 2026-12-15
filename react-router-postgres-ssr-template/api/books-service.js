@@ -57,7 +57,7 @@ export class BooksService extends WorkerEntrypoint {
 				};
 			} else {
 				// Mock data logic
-				const bookIdNum = parseInt(bookId, 10);
+				const bookIdNum = Number.parseInt(bookId, 10);
 				const book = mockBooks.find((book) => book.id === bookIdNum);
 
 				if (!book) {
@@ -130,8 +130,8 @@ export class BooksService extends WorkerEntrypoint {
 				});
 
 				return {
-					bookId: bookId,
-					bookGenre: bookGenre,
+					bookId,
+					bookGenre,
 					relatedBooks,
 					recentRecommendations: recentBooks,
 					genreStats: genreCounts,
@@ -139,7 +139,7 @@ export class BooksService extends WorkerEntrypoint {
 				};
 			} else {
 				// Mock data logic
-				const bookIdNum = parseInt(bookId, 10);
+				const bookIdNum = Number.parseInt(bookId, 10);
 				const book = mockBooks.find((book) => book.id === bookIdNum);
 
 				if (!book) {
@@ -183,8 +183,8 @@ export class BooksService extends WorkerEntrypoint {
 				});
 
 				return {
-					bookId: bookId,
-					bookGenre: bookGenre,
+					bookId,
+					bookGenre,
 					relatedBooks,
 					recentRecommendations: recentBooks,
 					genreStats: genreCounts,

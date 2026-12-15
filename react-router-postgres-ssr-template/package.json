@@ -31,6 +31,7 @@
 		"tiny-invariant": "1.3.3"
 	},
 	"devDependencies": {
+		"@cloudflare/oxlint-config": "0.3.0",
 		"@cloudflare/vite-plugin": "1.52.1",
 		"@react-router/dev": "7.18.5",
 		"@types/node": "24.10.1",
@@ -38,8 +39,8 @@
 		"hono": "4.11.1",
 		"postgres": "3.4.7",
 		"typescript": "5.9.3",
-		"vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-		"vite-plus": "1.4.0",
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+		"vite-plus": "1.10.0",
 		"wrangler": "4.136.1"
 	},
 	"engines": {
@@ -49,20 +50,20 @@
 		"@react-router/dev": {
 			"wrangler": "4.136.1"
 		},
-		"vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-		"vitest": "5.0.5"
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+		"vitest": "5.1.2"
 	},
 	"private": true,
 	"resolutions": {
 		"@react-router/dev/wrangler": "4.136.1",
-		"vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-		"vitest": "5.0.5"
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+		"vitest": "5.1.2"
 	},
 	"scripts": {
 		"build": "react-router build",
 		"cf-typegen": "wrangler types",
 		"check": "npm run build && wrangler deploy --dry-run && vp check",
-		"check:toolchain": "vp check",
+		"check:toolchain": "react-router typegen && vp check",
 		"deploy": "wrangler deploy",
 		"dev": "react-router dev",
 		"format": "vp fmt",

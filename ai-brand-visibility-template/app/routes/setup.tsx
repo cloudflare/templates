@@ -4,11 +4,11 @@ import { Button } from "~/components/button";
 import { SparkleIcon, XIcon, PlusIcon } from "@phosphor-icons/react";
 
 type ModelsResponse = {
-	models: { name: string; id: string; provider: string }[];
+	models: Array<{ name: string; id: string; provider: string }>;
 };
 
 type SetupResponse = {
-	prompts?: (string | { text: string; tag?: string })[];
+	prompts?: Array<string | { text: string; tag?: string }>;
 	brandName?: string;
 };
 
@@ -26,21 +26,21 @@ export default function Setup() {
 	const [domain, setDomain] = useState("");
 	const [brandName, setBrandName] = useState("");
 	const [competitorInput, setCompetitorInput] = useState("");
-	const [competitors, setCompetitors] = useState<string[]>([]);
+	const [competitors, setCompetitors] = useState<Array<string>>([]);
 	const [suggestions, setSuggestions] = useState<
-		{ text: string; tag: string }[]
+		Array<{ text: string; tag: string }>
 	>([]);
 	const [selectedPrompts, setSelectedPrompts] = useState<Set<string>>(
 		new Set(),
 	);
 	const [models, setModels] = useState<
-		{ name: string; id: string; provider: string }[]
+		Array<{ name: string; id: string; provider: string }>
 	>([]);
 	const [enabledModels, setEnabledModels] = useState<Set<string>>(new Set());
 	const [loading, setLoading] = useState(false);
 	const [generating, setGenerating] = useState(false);
 	const [customInput, setCustomInput] = useState("");
-	const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+	const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
 	const [cardHeight, setCardHeight] = useState(360);
 
 	const clean = (d: string) =>
@@ -54,7 +54,9 @@ export default function Setup() {
 		const el = cardRefs.current[step];
 		if (el) {
 			const h = el.offsetHeight;
-			if (h > 0) setCardHeight(h);
+			if (h > 0) {
+				setCardHeight(h);
+			}
 		}
 	}, [
 		step,
@@ -68,7 +70,9 @@ export default function Setup() {
 	// Brand detection is a simple domain parse — AI generation comes later on demand
 	const submitDomain = useCallback(async () => {
 		const d = clean(domain);
-		if (!d) return;
+		if (!d) {
+			return;
+		}
 		setLoading(true);
 		// Derive brand name from domain (capitalize first segment)
 		const slug = d.split(".")[0];
@@ -92,15 +96,21 @@ export default function Setup() {
 	// Generate prompts with brand + competitors context
 	const generateSuggestions = useCallback(async () => {
 		const d = clean(domain);
-		if (!d) return;
+		if (!d) {
+			return;
+		}
 		setGenerating(true);
 		try {
 			const params = new URLSearchParams({ domain: d });
-			if (brandName) params.set("brand", brandName);
-			if (competitors.length) params.set("competitors", competitors.join(","));
+			if (brandName) {
+				params.set("brand", brandName);
+			}
+			if (competitors.length) {
+				params.set("competitors", competitors.join(","));
+			}
 			const resp = await fetch(`/api/setup?${params}`);
 			const data = (await resp.json()) as SetupResponse;
-			const sugs: { text: string; tag: string }[] = (data.prompts ?? [])
+			const sugs: Array<{ text: string; tag: string }> = (data.prompts ?? [])
 				.map((p: any) =>
 					typeof p === "string"
 						? { text: p, tag: "Category" }
@@ -109,9 +119,11 @@ export default function Setup() {
 				.filter((p: any) => p.text && p.text.length > 5);
 			setSuggestions(sugs);
 			setSelectedPrompts(new Set(sugs.map((s) => s.text)));
-			if (data.brandName) setBrandName(data.brandName);
-		} catch (e) {
-			console.error("Generate failed:", e);
+			if (data.brandName) {
+				setBrandName(data.brandName);
+			}
+		} catch (error) {
+			console.error("Generate failed:", error);
 		}
 		setGenerating(false);
 	}, [domain, brandName, competitors]);
@@ -125,7 +137,9 @@ export default function Setup() {
 	};
 
 	const addCustom = () => {
-		if (!customInput.trim()) return;
+		if (!customInput.trim()) {
+			return;
+		}
 		const t = customInput.trim();
 		setSuggestions((p) => [...p, { text: t, tag: "Custom" }]);
 		setSelectedPrompts((p) => new Set(p).add(t));
@@ -133,9 +147,13 @@ export default function Setup() {
 	};
 
 	const addCompetitor = () => {
-		if (!competitorInput.trim()) return;
+		if (!competitorInput.trim()) {
+			return;
+		}
 		const c = competitorInput.trim();
-		if (!competitors.includes(c)) setCompetitors((prev) => [...prev, c]);
+		if (!competitors.includes(c)) {
+			setCompetitors((prev) => [...prev, c]);
+		}
 		setCompetitorInput("");
 	};
 
@@ -149,13 +167,17 @@ export default function Setup() {
 		});
 		setStep(2);
 		// Re-generate prompts with competitor context if we have competitors
-		if (competitors.length) generateSuggestions();
+		if (competitors.length) {
+			generateSuggestions();
+		}
 	};
 
 	const runAnalysis = async () => {
 		const d = clean(domain);
 		const prompts = [...selectedPrompts];
-		if (!prompts.length) return;
+		if (!prompts.length) {
+			return;
+		}
 		await fetch(`/api/sites/${encodeURIComponent(d)}/prompts`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -177,9 +199,15 @@ export default function Setup() {
 	const STEPS = 4;
 
 	function variant(i: number) {
-		if (i === step) return "current";
-		if (i === step - 1) return "previous";
-		if (i < step - 1) return "beforePrevious";
+		if (i === step) {
+			return "current";
+		}
+		if (i === step - 1) {
+			return "previous";
+		}
+		if (i < step - 1) {
+			return "beforePrevious";
+		}
 		return "after";
 	}
 
@@ -317,13 +345,19 @@ export default function Setup() {
 										paddingBottom: 32,
 									}}
 									onClick={() => {
-										if (v === "previous") setStep(i);
+										if (v === "previous") {
+											setStep(i);
+										}
 									}}
 									onMouseEnter={(e) => {
-										if (v === "previous") e.currentTarget.style.opacity = "1";
+										if (v === "previous") {
+											e.currentTarget.style.opacity = "1";
+										}
 									}}
 									onMouseLeave={(e) => {
-										if (v === "previous") e.currentTarget.style.opacity = "0.5";
+										if (v === "previous") {
+											e.currentTarget.style.opacity = "0.5";
+										}
 									}}
 									tabIndex={v === "previous" ? 0 : -1}
 									role={v === "previous" ? "button" : undefined}
@@ -509,7 +543,7 @@ function StepCompetitors({
 							{c}
 							<button
 								onClick={() =>
-									setCompetitors((prev: string[]) =>
+									setCompetitors((prev: Array<string>) =>
 										prev.filter((x) => x !== c),
 									)
 								}

@@ -1,9 +1,13 @@
 const safeCompare = async (a, b) => {
-	if (typeof a !== "string" || typeof b !== "string") return false;
+	if (typeof a !== "string" || typeof b !== "string") {
+		return false;
+	}
 	const encoder = new TextEncoder();
 	const aEncoded = encoder.encode(a);
 	const bEncoded = encoder.encode(b);
-	if (aEncoded.length !== bEncoded.length) return false;
+	if (aEncoded.length !== bEncoded.length) {
+		return false;
+	}
 	return await crypto.subtle.timingSafeEqual(aEncoded, bEncoded);
 };
 
@@ -35,15 +39,17 @@ export const validateApiToken = async (request, apiToken) => {
 
 		if (authHeader) {
 			if (authHeader.startsWith("Bearer ")) {
-				tokenToValidate = authHeader.substring(7);
+				tokenToValidate = authHeader.slice(7);
 			} else if (authHeader.startsWith("Token ")) {
-				tokenToValidate = authHeader.substring(6);
+				tokenToValidate = authHeader.slice(6);
 			} else {
 				tokenToValidate = authHeader;
 			}
 		}
 
-		if (!tokenToValidate || tokenToValidate.length === 0) return false;
+		if (!tokenToValidate || tokenToValidate.length === 0) {
+			return false;
+		}
 
 		return await safeCompare(apiToken.trim(), tokenToValidate.trim());
 	} catch (error) {

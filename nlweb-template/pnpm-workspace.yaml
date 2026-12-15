@@ -2,8 +2,8 @@ packages:
   - "."
 
 overrides:
-  vite: npm:@voidzero-dev/vite-plus-core@1.4.0
-  vitest: 5.0.5
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vitest: 5.1.2
 
 onlyBuiltDependencies:
   - esbuild

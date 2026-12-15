@@ -1,4 +1,4 @@
-import { Outlet, NavLink, useLoaderData, useSearchParams } from "react-router";
+import { Outlet, NavLink, useSearchParams } from "react-router";
 import type { Route } from "./+types/layout";
 import { Header } from "~/components/header";
 import {
@@ -11,7 +11,7 @@ import { ChartBar, ListBullets, Cube, Plus } from "@phosphor-icons/react";
 
 export async function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
-	const sites = ((await env.AEO_KV.get("sites", "json")) as any[]) ?? [];
+	const sites = ((await env.AEO_KV.get("sites", "json")) as Array<any>) ?? [];
 	// Get active site from ?site= param, default to first
 	const url = new URL(request.url);
 	const siteParam = url.searchParams.get("site");
@@ -22,7 +22,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 	return { sites, activeSite };
 }
 
-export type DashboardContext = { activeSite: string; sites: any[] };
+export type DashboardContext = { activeSite: string; sites: Array<any> };
 
 export default function DashboardLayout({ loaderData }: Route.ComponentProps) {
 	const { sites, activeSite } = loaderData;
@@ -32,9 +32,13 @@ export default function DashboardLayout({ loaderData }: Route.ComponentProps) {
 	// Build link with site param preserved
 	const siteLink = (path: string) => {
 		const params = new URLSearchParams(searchParams);
-		if (activeSite) params.set("site", activeSite);
+		if (activeSite) {
+			params.set("site", activeSite);
+		}
 		// Remove testId if navigating away
-		if (path !== "/") params.delete("testId");
+		if (path !== "/") {
+			params.delete("testId");
+		}
 		const qs = params.toString();
 		return qs ? `${path}?${qs}` : path;
 	};

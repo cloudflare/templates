@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
-import { createProtectedRoute, type ProtectedRouteConfig } from "./auth";
+import { createProtectedRoute } from "./auth";
+import type { ProtectedRouteConfig } from "./auth";
 import { generateJWT } from "./jwt";
 import { hasBotManagementException } from "./bot-management";
 import type { AppContext, Env } from "./env";
@@ -11,7 +12,7 @@ const app = new Hono<AppContext>();
  * Built-in protected paths that always require payment
  * These are used for testing and don't need to be configured
  */
-const BUILTIN_PROTECTED_PATHS: ProtectedRouteConfig[] = [
+const BUILTIN_PROTECTED_PATHS: Array<ProtectedRouteConfig> = [
 	{
 		pattern: "/__x402/protected",
 		price: "$0.01",
@@ -23,7 +24,7 @@ const BUILTIN_PROTECTED_PATHS: ProtectedRouteConfig[] = [
  * Built-in public paths that don't require payment
  * These are used for testing and don't need to be configured
  */
-const BUILT_IN_PUBLIC_PATHS = ["/__x402/health", "/__x402/config"];
+const BUILT_IN_PUBLIC_PATHS = new Set(["/__x402/health", "/__x402/config"]);
 
 /**
  * Get the request path without parsing the URL so normalization changes can be
@@ -139,7 +140,7 @@ function pathMatchesPattern(path: string, pattern: string): boolean {
  */
 function findProtectedRouteConfig(
 	path: string,
-	patterns: ProtectedRouteConfig[],
+	patterns: Array<ProtectedRouteConfig>,
 ): ProtectedRouteConfig | null {
 	// Check built-in protected routes first, then configured patterns
 	const allRoutes = [...BUILTIN_PROTECTED_PATHS, ...patterns];
@@ -163,7 +164,7 @@ app.use("*", async (c, next) => {
 
 	// Special handling for built-in endpoints
 	// These are handled by route handlers below, not proxied
-	if (BUILT_IN_PUBLIC_PATHS.includes(path)) {
+	if (BUILT_IN_PUBLIC_PATHS.has(path)) {
 		return next(); // Let the route handler below handle it
 	}
 
@@ -295,7 +296,8 @@ app.get("/__x402/health", (c) => {
  * Useful for debugging and verifying deployment
  */
 app.get("/__x402/config", (c) => {
-	const patterns = (c.env.PROTECTED_PATTERNS || []) as ProtectedRouteConfig[];
+	const patterns = (c.env.PROTECTED_PATTERNS ||
+		[]) as Array<ProtectedRouteConfig>;
 	const botFilteringEnabled = patterns.some(
 		(p) => p.bot_score_threshold !== undefined,
 	);

@@ -95,7 +95,7 @@ export class MapDisplay {
 				reject(new Error("Failed to load Google Maps API"));
 			};
 
-			document.head.appendChild(script);
+			document.head.append(script);
 		});
 	}
 
@@ -138,8 +138,8 @@ export class MapDisplay {
 
 						// Create marker
 						const marker = new google.maps.Marker({
-							position: position,
-							map: map,
+							position,
+							map,
 							title: location.title,
 							label: {
 								text: (index + 1).toString(),
@@ -216,7 +216,7 @@ export class MapDisplay {
 		const header = document.createElement("h4");
 		header.textContent = "Location Addresses:";
 		header.style.cssText = "margin: 0 0 15px 0; color: #333;";
-		listContainer.appendChild(header);
+		listContainer.append(header);
 
 		// Create the location list
 		const list = document.createElement("div");
@@ -270,16 +270,16 @@ export class MapDisplay {
 			address.style.cssText =
 				"color: #666; font-size: 0.9em; line-height: 1.4;";
 
-			details.appendChild(title);
-			details.appendChild(address);
+			details.append(title);
+			details.append(address);
 
-			locationItem.appendChild(numberBadge);
-			locationItem.appendChild(details);
+			locationItem.append(numberBadge);
+			locationItem.append(details);
 
-			list.appendChild(locationItem);
+			list.append(locationItem);
 		});
 
-		listContainer.appendChild(list);
+		listContainer.append(list);
 
 		// Add a note about the map
 		const note = document.createElement("p");
@@ -287,9 +287,9 @@ export class MapDisplay {
 			"Map view requires a Google Maps API key to be configured.";
 		note.style.cssText =
 			"margin: 15px 0 0 0; font-size: 0.85em; color: #888; font-style: italic;";
-		listContainer.appendChild(note);
+		listContainer.append(note);
 
-		mapDiv.appendChild(listContainer);
+		mapDiv.append(listContainer);
 
 		//console.log('Location list created and appended successfully');
 	}

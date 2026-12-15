@@ -82,8 +82,8 @@ class ConversationManager {
 				this.conversations = filteredConversations;
 				// Save the cleaned list back
 				this.saveConversations();
-			} catch (e) {
-				console.error("Error loading conversations:", e);
+			} catch (error) {
+				console.error("Error loading conversations:", error);
 				this.conversations = [];
 			}
 		} else {
@@ -121,7 +121,7 @@ class ConversationManager {
 			conversation.messages.push({
 				content: entry.user_prompt,
 				type: "user",
-				timestamp: timestamp,
+				timestamp,
 			});
 
 			// Add assistant message
@@ -139,7 +139,7 @@ class ConversationManager {
 			// Set title from first user prompt if not set
 			if (!conversation.title && entry.user_prompt) {
 				conversation.title =
-					entry.user_prompt.substring(0, 50) +
+					entry.user_prompt.slice(0, 50) +
 					(entry.user_prompt.length > 50 ? "..." : "");
 			}
 		});
@@ -177,8 +177,8 @@ class ConversationManager {
 
 				// Sort by timestamp
 				this.conversations.sort((a, b) => b.timestamp - a.timestamp);
-			} catch (e) {
-				console.error("Error merging local conversations:", e);
+			} catch (error) {
+				console.error("Error merging local conversations:", error);
 			}
 		}
 	}
@@ -186,23 +186,31 @@ class ConversationManager {
 	async migrateLocalConversations() {
 		// Migrate local conversations to server when user logs in
 		const saved = localStorage.getItem("nlweb-modern-conversations");
-		if (!saved) return;
+		if (!saved) {
+			return;
+		}
 
 		try {
 			const localConversations = JSON.parse(saved);
-			if (!localConversations || localConversations.length === 0) return;
+			if (!localConversations || localConversations.length === 0) {
+				return;
+			}
 
 			const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
 			const authToken = localStorage.getItem("authToken");
 			const userId = userInfo.id || userInfo.email;
 
-			if (!userId || !authToken) return;
+			if (!userId || !authToken) {
+				return;
+			}
 
 			// Convert local conversations to server format
 			const conversationsToMigrate = [];
 
 			localConversations.forEach((conv) => {
-				if (!conv.messages || conv.messages.length === 0) return;
+				if (!conv.messages || conv.messages.length === 0) {
+					return;
+				}
 
 				// Convert to server format - extract user/assistant message pairs
 				for (let i = 0; i < conv.messages.length - 1; i += 2) {
@@ -228,7 +236,9 @@ class ConversationManager {
 				}
 			});
 
-			if (conversationsToMigrate.length === 0) return;
+			if (conversationsToMigrate.length === 0) {
+				return;
+			}
 
 			//console.log('Migrating', conversationsToMigrate.length, 'conversation entries to server');
 
@@ -271,7 +281,9 @@ class ConversationManager {
 
 	loadConversation(id, chatInterface) {
 		const conversation = this.conversations.find((c) => c.id === id);
-		if (!conversation) return;
+		if (!conversation) {
+			return;
+		}
 
 		chatInterface.currentConversationId = id;
 
@@ -303,7 +315,7 @@ class ConversationManager {
 		);
 		if (assistantMessages.length > 0) {
 			// Get the last assistant message
-			const lastAssistant = assistantMessages[assistantMessages.length - 1];
+			const lastAssistant = assistantMessages.at(-1);
 			if (lastAssistant.content) {
 				chatInterface.lastAnswers.push(lastAssistant.content);
 			}
@@ -376,8 +388,12 @@ class ConversationManager {
 
 		// Sort sites alphabetically, but keep 'all' at the top
 		const sites = Object.keys(conversationsBySite).sort((a, b) => {
-			if (a === "all") return -1;
-			if (b === "all") return 1;
+			if (a === "all") {
+				return -1;
+			}
+			if (b === "all") {
+				return 1;
+			}
 			return a.toLowerCase().localeCompare(b.toLowerCase());
 		});
 
@@ -392,7 +408,7 @@ class ConversationManager {
 			// Add site name
 			const siteName = document.createElement("span");
 			siteName.textContent = site;
-			siteHeader.appendChild(siteName);
+			siteHeader.append(siteName);
 
 			// Add chevron icon
 			const chevron = document.createElementNS(
@@ -405,9 +421,9 @@ class ConversationManager {
 			chevron.setAttribute("stroke", "currentColor");
 			chevron.setAttribute("stroke-width", "2");
 			chevron.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
-			siteHeader.appendChild(chevron);
+			siteHeader.append(chevron);
 
-			targetContainer.appendChild(siteHeader);
+			targetContainer.append(siteHeader);
 
 			// Create conversations container for this site
 			const conversationsContainer = document.createElement("div");
@@ -434,9 +450,9 @@ class ConversationManager {
 				titleSpan.addEventListener("click", () =>
 					this.loadConversation(conv.id, chatInterface),
 				);
-				convContent.appendChild(titleSpan);
+				convContent.append(titleSpan);
 
-				convItem.appendChild(convContent);
+				convItem.append(convContent);
 
 				// Delete button
 				const deleteBtn = document.createElement("button");
@@ -447,12 +463,12 @@ class ConversationManager {
 					e.stopPropagation();
 					this.deleteConversation(conv.id, chatInterface);
 				});
-				convItem.appendChild(deleteBtn);
+				convItem.append(deleteBtn);
 
-				conversationsContainer.appendChild(convItem);
+				conversationsContainer.append(convItem);
 			});
 
-			targetContainer.appendChild(conversationsContainer);
+			targetContainer.append(conversationsContainer);
 
 			// Add click handler to toggle conversations visibility
 			siteHeader.addEventListener("click", () => {

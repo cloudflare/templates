@@ -44,7 +44,7 @@ export async function createCustomHostname(
 				method: "POST",
 				headers: getAuthHeaders(env),
 				body: JSON.stringify({
-					hostname: hostname,
+					hostname,
 					ssl: {
 						method: "http",
 						type: "dv",
@@ -59,7 +59,7 @@ export async function createCustomHostname(
 		);
 
 		return response.ok;
-	} catch (error) {
+	} catch {
 		return false;
 	}
 }
@@ -69,7 +69,7 @@ export interface CustomHostnameStatus {
 	ssl?: {
 		status: string;
 		validation_method?: string;
-		validation_errors?: string[];
+		validation_errors?: Array<string>;
 		validation_records?: Array<{
 			txt_name?: string;
 			txt_value?: string;
@@ -77,7 +77,7 @@ export interface CustomHostnameStatus {
 			http_body?: string;
 		}>;
 	};
-	verification_errors?: string[];
+	verification_errors?: Array<string>;
 }
 
 export async function getCustomHostnameStatus(
@@ -98,7 +98,7 @@ export async function getCustomHostnameStatus(
 
 		const result = (await response.json()) as {
 			success: boolean;
-			result?: any[];
+			result?: Array<any>;
 			errors?: Array<{ message: string }>;
 		};
 
@@ -140,7 +140,7 @@ export async function getCustomHostnameStatus(
 				: undefined,
 			verification_errors: hostnameData.verification_errors || [],
 		};
-	} catch (error) {
+	} catch {
 		return { status: "error", verification_errors: ["Network error"] };
 	}
 }
@@ -184,7 +184,7 @@ export async function deleteCustomHostname(
 		);
 
 		return deleteResponse.ok;
-	} catch (error) {
+	} catch {
 		return false;
 	}
 }

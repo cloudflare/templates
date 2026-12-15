@@ -40,7 +40,9 @@ export function Badge({
 }
 
 export function providerBadgeVariant(provider: string): BadgeVariant {
-	if (provider in variants) return provider as BadgeVariant;
+	if (provider in variants) {
+		return provider as BadgeVariant;
+	}
 	return "category";
 }
 

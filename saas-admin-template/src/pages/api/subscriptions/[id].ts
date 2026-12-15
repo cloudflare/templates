@@ -9,7 +9,9 @@ export async function GET({ locals, params, request }) {
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const subscriptionService = new SubscriptionService(DB);
 
@@ -24,7 +26,7 @@ export async function GET({ locals, params, request }) {
 		}
 
 		return Response.json({ subscription });
-	} catch (error) {
+	} catch {
 		return Response.json(
 			{ message: "Couldn't load subscription" },
 			{ status: 500 },

@@ -18,7 +18,9 @@ export default async function handleRequest(
 		{
 			onError(error: unknown) {
 				responseStatusCode = 500;
-				if (shellRendered) console.error(error);
+				if (shellRendered) {
+					console.error(error);
+				}
 			},
 		},
 	);

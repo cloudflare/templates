@@ -8,7 +8,9 @@ export async function GET({ locals, params, request }) {
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const customerSubscriptionService = new CustomerSubscriptionService(DB);
 	const customerSubscriptions = await customerSubscriptionService.getAll();
@@ -32,7 +34,9 @@ export async function POST({ locals, request }) {
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const body = await request.json();
 	const customerSubscriptionService = new CustomerSubscriptionService(DB);

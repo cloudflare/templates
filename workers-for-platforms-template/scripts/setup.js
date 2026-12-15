@@ -11,22 +11,22 @@
  * - Updates wrangler.toml with routes and resource IDs
  */
 
-const { execSync } = require("child_process");
-const fs = require("fs");
-const path = require("path");
-const readline = require("readline");
+const { execSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const readline = require("node:readline");
 
 const PROJECT_ROOT = path.join(__dirname, "..");
 
 // Colors for console output
 const colors = {
-	green: "\x1b[32m",
-	yellow: "\x1b[33m",
-	red: "\x1b[31m",
-	blue: "\x1b[34m",
-	cyan: "\x1b[36m",
-	reset: "\x1b[0m",
-	bold: "\x1b[1m",
+	green: "\u001b[32m",
+	yellow: "\u001b[33m",
+	red: "\u001b[31m",
+	blue: "\u001b[34m",
+	cyan: "\u001b[36m",
+	reset: "\u001b[0m",
+	bold: "\u001b[1m",
 };
 
 function log(color, message) {
@@ -120,7 +120,7 @@ class SetupManager {
 			question.toUpperCase().includes(pattern),
 		);
 		if (isSensitive && value.length > 8) {
-			return `${value.substring(0, 4)}...${value.substring(value.length - 4)}`;
+			return `${value.slice(0, 4)}...${value.substring(value.length - 4)}`;
 		}
 		return value;
 	}
@@ -130,13 +130,13 @@ class SetupManager {
 
 		if (fs.existsSync(devVarsPath)) {
 			log("blue", "📄 Found existing .dev.vars - loading configuration...");
-			const content = fs.readFileSync(devVarsPath, "utf-8");
+			const content = fs.readFileSync(devVarsPath, "utf8");
 
 			content.split("\n").forEach((line) => {
 				const trimmed = line.trim();
 				if (trimmed && !trimmed.startsWith("#") && trimmed.includes("=")) {
 					const [key, ...valueParts] = trimmed.split("=");
-					const value = valueParts.join("=").replace(/^["']|["']$/g, "");
+					const value = valueParts.join("=").replaceAll(/^["']|["']$/g, "");
 					if (key && value) {
 						this.existingConfig[key.trim()] = value;
 					}
@@ -292,12 +292,16 @@ class SetupManager {
 				this.config.accountName = accountData.result.name;
 			}
 		} catch (error) {
-			throw new Error(`Credential validation failed: ${error.message}`);
+			throw new Error(`Credential validation failed: ${error.message}`, {
+				cause: error,
+			});
 		}
 	}
 
 	async detectZoneForDomain() {
-		if (!this.config.customDomain) return;
+		if (!this.config.customDomain) {
+			return;
+		}
 
 		log("blue", `🔍 Detecting zone for ${this.config.customDomain}...`);
 
@@ -359,7 +363,7 @@ class SetupManager {
 
 			if (
 				response.status === 403 ||
-				(data.errors && data.errors.some((e) => e.code === 10121))
+				(data.errors && data.errors.some((e) => e.code === 10_121))
 			) {
 				log(
 					"yellow",
@@ -582,7 +586,7 @@ CUSTOM_DOMAIN="${this.config.customDomain}"
 			}
 		}
 
-		fs.writeFileSync(devVarsPath, content, "utf-8");
+		fs.writeFileSync(devVarsPath, content, "utf8");
 		log("green", "✅ .dev.vars file created");
 	}
 
@@ -596,7 +600,7 @@ CUSTOM_DOMAIN="${this.config.customDomain}"
 			return;
 		}
 
-		let content = fs.readFileSync(wranglerPath, "utf-8");
+		let content = fs.readFileSync(wranglerPath, "utf8");
 
 		// Update vars section
 		if (this.config.customDomain && this.config.customDomain !== "") {
@@ -630,7 +634,7 @@ CUSTOM_DOMAIN="${this.config.customDomain}"
 			this.config.zoneId
 		) {
 			// Remove any existing routes section
-			content = content.replace(
+			content = content.replaceAll(
 				/\n# Routes for custom domain\nroutes = \[[\s\S]*?\]\n/g,
 				"",
 			);
@@ -655,7 +659,7 @@ routes = [
 			this.config.routesAdded = true;
 		}
 
-		fs.writeFileSync(wranglerPath, content, "utf-8");
+		fs.writeFileSync(wranglerPath, content, "utf8");
 		log("green", "✅ wrangler.toml updated");
 	}
 

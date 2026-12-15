@@ -8,7 +8,9 @@ export async function GET({ locals, request }) {
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const customerService = new CustomerService(DB);
 	const customers = await customerService.getAll();
@@ -30,7 +32,9 @@ export async function POST({ locals, request }) {
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const customerService = new CustomerService(DB);
 

@@ -22,7 +22,7 @@ export const CUSTOMER_QUERIES = {
 	GET_BY_EMAIL: `WHERE customers.email = ?`,
 };
 
-const processCustomerResults = (rows: any[]) => {
+const processCustomerResults = (rows: Array<any>) => {
 	const customersMap = new Map();
 
 	rows.forEach((row) => {

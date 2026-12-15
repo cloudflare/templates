@@ -19,7 +19,9 @@ export async function POST({
 		request,
 		API_TOKEN,
 	);
-	if (invalidTokenResponse) return invalidTokenResponse;
+	if (invalidTokenResponse) {
+		return invalidTokenResponse;
+	}
 
 	const { id } = params;
 	await CUSTOMER_WORKFLOW.create({ params: { id } });

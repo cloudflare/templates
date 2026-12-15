@@ -9,7 +9,7 @@
  * 5. Tests access with the cookie (no payment needed)
  */
 
-import { type Address } from "viem";
+import type { Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { createPaymentHeader } from "x402/client";
 
@@ -38,7 +38,7 @@ interface PaymentRequirement {
 
 interface X402Response {
 	error: string;
-	accepts: PaymentRequirement[];
+	accepts: Array<PaymentRequirement>;
 	x402Version: number;
 }
 

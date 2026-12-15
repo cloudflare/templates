@@ -12,19 +12,19 @@
  * Uses the temporary CF_API_TOKEN from deploy flow to create permanent resources.
  */
 
-const { execSync } = require("child_process");
-const fs = require("fs");
-const path = require("path");
+const { execSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const PROJECT_ROOT = path.join(__dirname, "..");
 
 // Colors
-const green = "\x1b[32m";
-const yellow = "\x1b[33m";
-const blue = "\x1b[34m";
-const cyan = "\x1b[36m";
-const red = "\x1b[31m";
-const reset = "\x1b[0m";
+const green = "\u001b[32m";
+const yellow = "\u001b[33m";
+const blue = "\u001b[34m";
+const cyan = "\u001b[36m";
+const red = "\u001b[31m";
+const reset = "\u001b[0m";
 
 function log(color, msg) {
 	console.log(`${color}${msg}${reset}`);
@@ -33,7 +33,7 @@ function log(color, msg) {
 function getVarFromWranglerToml(varName) {
 	const configPath = path.join(PROJECT_ROOT, "wrangler.toml");
 	if (fs.existsSync(configPath)) {
-		const content = fs.readFileSync(configPath, "utf-8");
+		const content = fs.readFileSync(configPath, "utf8");
 		// Match VAR_NAME = "value" in [vars] section
 		const regex = new RegExp(`${varName}\\s*=\\s*["']([^"']*)["']`);
 		const match = content.match(regex);
@@ -44,7 +44,7 @@ function getVarFromWranglerToml(varName) {
 
 	const jsoncConfigPath = path.join(PROJECT_ROOT, "wrangler.jsonc");
 	if (fs.existsSync(jsoncConfigPath)) {
-		const content = fs.readFileSync(jsoncConfigPath, "utf-8");
+		const content = fs.readFileSync(jsoncConfigPath, "utf8");
 		const match = content.match(
 			new RegExp(`"${varName}"\\s*:\\s*["']([^"']*)["']`),
 		);
@@ -93,26 +93,34 @@ function getDispatchNamespaceFromConfig() {
 	const configPath = path.join(PROJECT_ROOT, "wrangler.toml");
 
 	if (fs.existsSync(configPath)) {
-		const content = fs.readFileSync(configPath, "utf-8");
+		const content = fs.readFileSync(configPath, "utf8");
 		const match = content.match(
 			/\[\[dispatch_namespaces\]\][\s\S]*?namespace\s*=\s*['"](.*?)['"]/,
 		);
-		if (match) return match[1];
+		if (match) {
+			return match[1];
+		}
 
 		const varMatch = content.match(
 			/DISPATCH_NAMESPACE_NAME\s*=\s*['"](.*?)['"]/,
 		);
-		if (varMatch) return varMatch[1];
+		if (varMatch) {
+			return varMatch[1];
+		}
 	}
 
 	const jsoncConfigPath = path.join(PROJECT_ROOT, "wrangler.jsonc");
 	if (fs.existsSync(jsoncConfigPath)) {
-		const content = fs.readFileSync(jsoncConfigPath, "utf-8");
+		const content = fs.readFileSync(jsoncConfigPath, "utf8");
 		const match = content.match(/"namespace"\s*:\s*"([^"]+)"/);
-		if (match) return match[1];
+		if (match) {
+			return match[1];
+		}
 
 		const varMatch = content.match(/"DISPATCH_NAMESPACE_NAME"\s*:\s*"([^"]+)"/);
-		if (varMatch) return varMatch[1];
+		if (varMatch) {
+			return varMatch[1];
+		}
 	}
 
 	return "workers-for-platforms-template";
@@ -344,7 +352,7 @@ function updateWranglerConfig(config) {
 		return false;
 	}
 
-	let content = fs.readFileSync(wranglerPath, "utf-8");
+	let content = fs.readFileSync(wranglerPath, "utf8");
 	let modified = false;
 
 	// Add ACCOUNT_ID to vars if not present
@@ -417,11 +425,11 @@ function updateWranglerConfig(config) {
 	// Add routes if custom domain and zone ID are configured
 	if (config.customDomain && config.customDomain !== "" && config.zoneId) {
 		// Remove any existing routes section
-		content = content.replace(
+		content = content.replaceAll(
 			/\n# Routes for custom domain\nroutes = \[[\s\S]*?\]\n/g,
 			"",
 		);
-		content = content.replace(/\nroutes = \[[\s\S]*?\]\n/g, "");
+		content = content.replaceAll(/\nroutes = \[[\s\S]*?\]\n/g, "");
 
 		const routesSection = `
 # Routes for custom domain
@@ -455,7 +463,7 @@ routes = [
 	}
 
 	if (modified) {
-		fs.writeFileSync(wranglerPath, content, "utf-8");
+		fs.writeFileSync(wranglerPath, content, "utf8");
 		log(green, "✅ wrangler.toml updated");
 	}
 
@@ -538,19 +546,19 @@ async function main() {
 	// Log what we found from environment
 	log(cyan, "📋 Configuration resolved:");
 	if (config.accountId) {
-		log(cyan, `   Account ID: ${config.accountId.substring(0, 8)}...`);
+		log(cyan, `   Account ID: ${config.accountId.slice(0, 8)}...`);
 	} else {
 		log(yellow, "   Account ID: (not found)");
 	}
 	if (config.apiToken) {
-		log(cyan, `   Deploy Token: ${config.apiToken.substring(0, 8)}...`);
+		log(cyan, `   Deploy Token: ${config.apiToken.slice(0, 8)}...`);
 	} else {
 		log(yellow, "   Deploy Token: (not found)");
 	}
 	if (config.userApiToken) {
 		log(
 			green,
-			`   User API Token: ${config.userApiToken.substring(0, 8)}... (will use for custom domains)`,
+			`   User API Token: ${config.userApiToken.slice(0, 8)}... (will use for custom domains)`,
 		);
 	} else if (config.customDomain) {
 		log(
@@ -635,7 +643,7 @@ async function main() {
 		}
 
 		const devVarsPath = path.join(PROJECT_ROOT, ".dev.vars");
-		fs.writeFileSync(devVarsPath, devVarsContent, "utf-8");
+		fs.writeFileSync(devVarsPath, devVarsContent, "utf8");
 		log(green, "   ✅ .dev.vars file created");
 	}
 
@@ -647,7 +655,7 @@ async function main() {
 		// Read tokens from .dev.vars (saved during build phase)
 		const devVarsPath = path.join(PROJECT_ROOT, ".dev.vars");
 		if (fs.existsSync(devVarsPath)) {
-			const devVarsContent = fs.readFileSync(devVarsPath, "utf-8");
+			const devVarsContent = fs.readFileSync(devVarsPath, "utf8");
 			const getVar = (name) => {
 				const match = devVarsContent.match(new RegExp(`${name}="([^"]*)"`));
 				return match ? match[1] : null;

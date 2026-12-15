@@ -8,10 +8,12 @@ export const decontextualize = async ({
 	ai,
 }: {
 	query: string;
-	prev?: string[];
+	prev?: Array<string>;
 	ai: Ai;
 }) => {
-	if (prev.length === 0) return query;
+	if (prev.length === 0) {
+		return query;
+	}
 
 	let response: any;
 	try {
@@ -35,8 +37,8 @@ export const decontextualize = async ({
 				},
 			],
 		});
-	} catch (e) {
-		throw new Error(`${MODEL}: ${(e as Error).message}`);
+	} catch (error) {
+		throw new Error(`${MODEL}: ${(error as Error).message}`, { cause: error });
 	}
 
 	return response.response;
@@ -49,11 +51,13 @@ export const decontextualizeStreaming = async ({
 	stream,
 }: {
 	query: string;
-	prev?: string[];
+	prev?: Array<string>;
 	ai: Ai;
 	stream?: StreamingWrapper;
 }) => {
-	if (prev.length === 0) return query;
+	if (prev.length === 0) {
+		return query;
+	}
 	try {
 		const newQuery = await decontextualize({
 			query,

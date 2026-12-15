@@ -24,8 +24,8 @@ export const handleAsk = async (
 				const formData = await request.formData();
 				params = Object.fromEntries(formData) as Params;
 			}
-		} catch (e) {
-			console.warn(`Failed to parse POST body: ${(e as Error).message}`);
+		} catch (error) {
+			console.warn(`Failed to parse POST body: ${(error as Error).message}`);
 		}
 	}
 
@@ -69,7 +69,7 @@ export const handleDefault = async (rag: AutoRAG, params: Params, env: Env) => {
 			score: item.score,
 			description: markdown(joinChunks(item))
 				.replaceAll(/[\r\n]{2,}/g, "")
-				.substring(0, 420),
+				.slice(0, 420),
 		}));
 
 		return Response.json({
@@ -158,7 +158,7 @@ const handleStreaming = async (
 							score: item.score,
 							description: markdown(joinChunks(item))
 								.replaceAll("\n", " ")
-								.substring(0, 420),
+								.slice(0, 420),
 							schema_object: {
 								"@context": "http://schema.org/",
 								"@type": "ProductGroup",
@@ -172,7 +172,7 @@ const handleStreaming = async (
 									item.attributes?.file?.description ||
 									markdown(joinChunks(item))
 										.replaceAll("\n", " ")
-										.substring(0, 420),
+										.slice(0, 420),
 								image: item.attributes?.file?.image,
 							},
 						})),

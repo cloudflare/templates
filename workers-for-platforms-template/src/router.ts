@@ -1,11 +1,11 @@
 // Copyright (c) 2022 Cloudflare, Inc.
 // Licensed under the APACHE LICENSE, VERSION 2.0 license found in the LICENSE file or at http://www.apache.org/licenses/LICENSE-2.0
 
-import { Context, MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 
 import { D1QB } from "workers-qb";
 
-import { Env } from "./env";
+import type { Env } from "./env";
 
 export const withDb: MiddlewareHandler<{
 	Bindings: Env;
