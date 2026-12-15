@@ -36,14 +36,13 @@ export function checkEnvConfig(env: Env): {
 }
 
 export async function GetScriptsInDispatchNamespace(env: Env) {
-	const data = (await (
-		await fetch(ScriptsURI(env), {
-			method: "GET",
-			headers: MakeHeaders(env),
-		})
-	).json()) as {
+	const response = await fetch(ScriptsURI(env), {
+		method: "GET",
+		headers: MakeHeaders(env),
+	});
+	const data = await response.json<{
 		result: Array<{ id: string; modified_on: string; created_on: string }>;
-	};
+	}>();
 	return data.result;
 }
 
@@ -137,14 +136,14 @@ export async function PutScriptWithAssetsInDispatchNamespace(
 			body: JSON.stringify({ manifest }),
 		});
 
-		const sessionData = (await sessionResponse.json()) as {
+		const sessionData = await sessionResponse.json<{
 			success: boolean;
 			result?: {
 				jwt: string;
 				buckets?: Array<Array<string>>;
 			};
 			errors?: Array<{ message: string }>;
-		};
+		}>();
 
 		if (!sessionData.success || !sessionData.result) {
 			const errorMsg =
@@ -179,11 +178,11 @@ export async function PutScriptWithAssetsInDispatchNamespace(
 					body: payload,
 				});
 
-				const uploadData = (await uploadResponse.json()) as {
+				const uploadData = await uploadResponse.json<{
 					success: boolean;
 					result?: { jwt?: string };
 					errors?: Array<{ message: string }>;
-				};
+				}>();
 
 				if (!uploadResponse.ok || !uploadData.success) {
 					const errorMsg =
@@ -251,10 +250,10 @@ export default {
 			},
 		});
 
-		const deployData = (await deployResponse.json()) as {
+		const deployData = await deployResponse.json<{
 			success: boolean;
 			errors?: Array<{ message: string }>;
-		};
+		}>();
 
 		if (!deployResponse.ok || !deployData.success) {
 			const errorMsg =

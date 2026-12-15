@@ -2,37 +2,53 @@
 // Tests the core functionality of the website hosting platform
 
 import {
-	env,
 	createExecutionContext,
 	waitOnExecutionContext,
 } from "cloudflare:test";
-import { describe, it, expect } from "vite-plus/test";
+import { env } from "cloudflare:workers";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	it,
+	expect,
+	vi,
+} from "vite-plus/test";
 import app from "../src/index";
+import type { Env as WorkerEnv } from "../src/env";
 
-// Type for our test environment
-interface TestEnv {
-	DB: D1Database;
-	dispatcher: {
-		get: (name: string) => { fetch: (req: Request) => Promise<Response> };
-	};
-	DISPATCH_NAMESPACE_NAME: string;
-	CUSTOM_DOMAIN: string;
+declare global {
+	namespace Cloudflare {
+		interface Env {
+			DB: D1Database;
+		}
+	}
+}
+
+// Admin listing and valid project submissions must not reach the live API.
+beforeEach(() => {
+	vi.stubGlobal("fetch", async () =>
+		Response.json({ success: true, result: [] }),
+	);
+});
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
+
+// Helper to make requests to the app
+async function makeRequest(
+	path: string,
+	options?: RequestInit,
+	envOverrides?: Partial<WorkerEnv>,
+): Promise<Response> {
+	const request = new Request(`http://localhost${path}`, options);
+	const ctx = createExecutionContext();
+	const response = await app.fetch(request, { ...env, ...envOverrides }, ctx);
+	await waitOnExecutionContext(ctx);
+	return response;
 }
 
 describe("Workers for Platforms Template", () => {
-	// Helper to make requests to the app
-	async function makeRequest(
-		path: string,
-		options?: RequestInit,
-		envOverrides?: Record<string, unknown>,
-	): Promise<Response> {
-		const request = new Request(`http://localhost${path}`, options);
-		const ctx = createExecutionContext();
-		const response = await app.fetch(request, { ...env, ...envOverrides }, ctx);
-		await waitOnExecutionContext(ctx);
-		return response;
-	}
-
 	const adminAuth = {
 		headers: { Authorization: `Basic ${btoa("admin:test-admin-password")}` },
 	};
@@ -189,17 +205,6 @@ describe("Workers for Platforms Template", () => {
 });
 
 describe("Input Validation", () => {
-	async function makeRequest(
-		path: string,
-		options?: RequestInit,
-	): Promise<Response> {
-		const request = new Request(`http://localhost${path}`, options);
-		const ctx = createExecutionContext();
-		const response = await app.fetch(request, env, ctx);
-		await waitOnExecutionContext(ctx);
-		return response;
-	}
-
 	it("should accept valid subdomain with hyphens", async () => {
 		const response = await makeRequest("/projects", {
 			method: "POST",
@@ -234,13 +239,3 @@ describe("Input Validation", () => {
 		expect(text).not.toContain("lowercase letters, numbers, and hyphens");
 	});
 });
-
-// Type declaration for test environment
-interface TestEnv {
-	DB: D1Database;
-	dispatcher: {
-		get: (name: string) => { fetch: (req: Request) => Promise<Response> };
-	};
-	DISPATCH_NAMESPACE_NAME: string;
-	CUSTOM_DOMAIN: string;
-}

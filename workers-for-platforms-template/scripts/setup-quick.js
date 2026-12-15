@@ -16,6 +16,10 @@ const { execSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
+const { errorMessage } = require("./setup-utils");
+
+/** @import { ApiResponse, NamedResource } from "./setup-utils" */
+
 const PROJECT_ROOT = path.join(__dirname, "..");
 
 // Colors
@@ -23,13 +27,17 @@ const green = "\u001b[32m";
 const yellow = "\u001b[33m";
 const blue = "\u001b[34m";
 const cyan = "\u001b[36m";
-const red = "\u001b[31m";
 const reset = "\u001b[0m";
 
+/**
+ * @param {string} color
+ * @param {string} msg
+ */
 function log(color, msg) {
 	console.log(`${color}${msg}${reset}`);
 }
 
+/** @param {string} varName */
 function getVarFromWranglerToml(varName) {
 	const configPath = path.join(PROJECT_ROOT, "wrangler.toml");
 	if (fs.existsSync(configPath)) {
@@ -56,6 +64,18 @@ function getVarFromWranglerToml(varName) {
 	return null;
 }
 
+/**
+ * @typedef {object} QuickConfig
+ * @property {string} [accountId]
+ * @property {string} [apiToken]
+ * @property {string | null} [userApiToken]
+ * @property {string | null} [runtimeToken]
+ * @property {string | null} customDomain
+ * @property {string | null} zoneId
+ * @property {string | null} fallbackOrigin
+ */
+
+/** @returns {QuickConfig} */
 function getConfig() {
 	// Read from environment variables (set by Deploy to Cloudflare flow)
 	// CF_API_TOKEN and CF_ACCOUNT_ID are auto-provided by the deploy system
@@ -82,6 +102,7 @@ function getConfig() {
 	};
 }
 
+/** @param {string} apiToken */
 function getAuthHeaders(apiToken) {
 	return {
 		Authorization: `Bearer ${apiToken}`,
@@ -126,6 +147,7 @@ function getDispatchNamespaceFromConfig() {
 	return "workers-for-platforms-template";
 }
 
+/** @param {string} namespaceName */
 function ensureDispatchNamespace(namespaceName) {
 	log(blue, `📦 Ensuring dispatch namespace '${namespaceName}' exists...`);
 
@@ -136,7 +158,11 @@ function ensureDispatchNamespace(namespaceName) {
 		log(green, `✅ Created dispatch namespace '${namespaceName}'`);
 		return true;
 	} catch (error) {
-		const output = error.stdout?.toString() || error.stderr?.toString() || "";
+		const stdout =
+			error instanceof Error && "stdout" in error ? error.stdout : undefined;
+		const stderr =
+			error instanceof Error && "stderr" in error ? error.stderr : undefined;
+		const output = String(stdout ?? "") || String(stderr ?? "");
 
 		if (
 			output.includes("already exists") ||
@@ -153,12 +179,13 @@ function ensureDispatchNamespace(namespaceName) {
 
 		log(
 			yellow,
-			`⚠️  Could not create dispatch namespace: ${output || error.message}`,
+			`⚠️  Could not create dispatch namespace: ${output || errorMessage(error)}`,
 		);
 		return false;
 	}
 }
 
+/** @param {QuickConfig} config */
 async function createPermanentToken(config) {
 	if (!config.apiToken || !config.accountId) {
 		log(
@@ -177,6 +204,7 @@ async function createPermanentToken(config) {
 			"https://api.cloudflare.com/client/v4/user/tokens/permission_groups",
 			{ headers: getAuthHeaders(config.apiToken) },
 		);
+		/** @type {ApiResponse<NamedResource[]>} */
 		const permGroupsData = await permGroupsResponse.json();
 
 		if (!permGroupsData.success) {
@@ -197,6 +225,7 @@ async function createPermanentToken(config) {
 
 		// Find the permission groups we need
 		const permGroups = permGroupsData.result || [];
+		/** @param {string} name */
 		const findPermGroup = (name) => {
 			const group = permGroups.find((g) => g.name === name);
 			return group ? { id: group.id, name: group.name } : null;
@@ -261,6 +290,7 @@ async function createPermanentToken(config) {
 			},
 		);
 
+		/** @type {ApiResponse<{ id: string, value: string }>} */
 		const tokenData = await tokenResponse.json();
 
 		if (tokenResponse.ok && tokenData.success && tokenData.result?.value) {
@@ -279,11 +309,12 @@ async function createPermanentToken(config) {
 			return null;
 		}
 	} catch (error) {
-		log(yellow, `⚠️  Token creation failed: ${error.message}`);
+		log(yellow, `⚠️  Token creation failed: ${errorMessage(error)}`);
 		return null;
 	}
 }
 
+/** @param {QuickConfig} config */
 async function detectZoneId(config) {
 	if (!config.customDomain || config.customDomain === "") {
 		return null;
@@ -318,6 +349,7 @@ async function detectZoneId(config) {
 			const response = await fetch(url, {
 				headers: getAuthHeaders(tokenToUse),
 			});
+			/** @type {ApiResponse<NamedResource[]>} */
 			const data = await response.json();
 
 			if (data.success && data.result && data.result.length > 0) {
@@ -330,11 +362,12 @@ async function detectZoneId(config) {
 		log(yellow, `⚠️  Could not auto-detect zone ID for ${config.customDomain}`);
 		return null;
 	} catch (error) {
-		log(yellow, `⚠️  Zone detection failed: ${error.message}`);
+		log(yellow, `⚠️  Zone detection failed: ${errorMessage(error)}`);
 		return null;
 	}
 }
 
+/** @param {QuickConfig} config */
 function updateWranglerConfig(config) {
 	if (
 		!config.accountId &&
@@ -470,6 +503,7 @@ routes = [
 	return modified;
 }
 
+/** @param {QuickConfig} config */
 async function setWranglerSecrets(config) {
 	log(blue, "🔐 Setting secrets via wrangler...");
 
@@ -487,7 +521,7 @@ async function setWranglerSecrets(config) {
 		} catch (error) {
 			log(
 				yellow,
-				`⚠️  Could not set CLOUDFLARE_API_TOKEN secret: ${error.message}`,
+				`⚠️  Could not set CLOUDFLARE_API_TOKEN secret: ${errorMessage(error)}`,
 			);
 		}
 	}
@@ -507,7 +541,7 @@ async function setWranglerSecrets(config) {
 		} catch (error) {
 			log(
 				yellow,
-				`⚠️  Could not set DISPATCH_NAMESPACE_API_TOKEN secret: ${error.message}`,
+				`⚠️  Could not set DISPATCH_NAMESPACE_API_TOKEN secret: ${errorMessage(error)}`,
 			);
 			log(yellow, "   You may need to set it manually in the dashboard");
 		}
@@ -656,6 +690,7 @@ async function main() {
 		const devVarsPath = path.join(PROJECT_ROOT, ".dev.vars");
 		if (fs.existsSync(devVarsPath)) {
 			const devVarsContent = fs.readFileSync(devVarsPath, "utf8");
+			/** @param {string} name */
 			const getVar = (name) => {
 				const match = devVarsContent.match(new RegExp(`${name}="([^"]*)"`));
 				return match ? match[1] : null;
@@ -675,7 +710,9 @@ async function main() {
 	console.log("");
 }
 
-main().catch((error) => {
-	console.error("Setup error:", error);
-	// Don't exit with error - let deployment continue
-});
+main().catch(
+	/** @param {unknown} error */ (error) => {
+		console.error("Setup error:", error);
+		// Don't exit with error - let deployment continue
+	},
+);

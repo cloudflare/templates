@@ -22,14 +22,14 @@
  */
 
 import { Hono } from "hono";
+import type { MiddlewareHandler } from "hono";
 
 import {
-	FetchTable,
+	GetAllProjects,
 	CreateProject,
 	GetProjectBySubdomain,
 	GetProjectByCustomHostname,
 } from "./db";
-import type { Env } from "./env";
 import type { AssetFile } from "./resource";
 import {
 	GetScriptsInDispatchNamespace,
@@ -38,6 +38,7 @@ import {
 	checkEnvConfig,
 } from "./resource";
 import { withDb } from "./router";
+import type { AppEnv } from "./router";
 import { renderPage, BuildTable, BuildWebsitePage, escapeHtml } from "./render";
 import type { Project } from "./types";
 import {
@@ -47,7 +48,7 @@ import {
 import type { D1QB } from "workers-qb";
 
 // Initialize Hono app with type-safe environment bindings
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<AppEnv>();
 
 // Track database initialization state across requests in this Worker instance
 let isInitialized = false;
@@ -90,7 +91,7 @@ async function autoInitializeDatabase(db: D1QB): Promise<void> {
 }
 
 // Enhanced withDb middleware that includes auto-initialization
-const withDbAndInit = async (c: any, next: any) => {
+const withDbAndInit: MiddlewareHandler<AppEnv> = async (c, next) => {
 	// First apply the original withDb middleware
 	await withDb(c, async () => {
 		// Auto-initialize database on first request
@@ -120,7 +121,7 @@ app.use("*", withDbAndInit, async (c, next) => {
 	const host = url.hostname;
 	const path = url.pathname;
 
-	let project: any = null;
+	let project: Project | null = null;
 
 	if (customDomain) {
 		// Custom domain mode: route based on subdomain or custom hostname
@@ -174,11 +175,9 @@ app.use("*", withDbAndInit, async (c, next) => {
 			if (!customDomain || !host.endsWith(`.${customDomain}`)) {
 				const subdomain = path.slice(1).split("/")[0];
 				const newUrl = new URL(c.req.url);
-				newUrl.pathname = path.substring(subdomain.length + 1) || "/";
+				newUrl.pathname = path.slice(subdomain.length + 1) || "/";
 				requestToForward = new Request(newUrl.toString(), {
 					method: c.req.method,
-					headers: c.req.headers,
-					body: c.req.body,
 				});
 			}
 
@@ -199,11 +198,9 @@ app.use("*", withDbAndInit, async (c, next) => {
 			if (!customDomain || !host.endsWith(`.${customDomain}`)) {
 				const subdomain = path.slice(1).split("/")[0];
 				const newUrl = new URL(c.req.url);
-				newUrl.pathname = path.substring(subdomain.length + 1) || "/";
+				newUrl.pathname = path.slice(subdomain.length + 1) || "/";
 				requestToForward = new Request(newUrl.toString(), {
 					method: c.req.method,
-					headers: c.req.headers,
-					body: c.req.body,
 				});
 			}
 
@@ -231,7 +228,7 @@ app.get("/", (c) => {
  * Admin access - HTTP Basic auth with username "admin" and the
  * ADMIN_PASSWORD secret. Without the secret, the admin page is disabled.
  */
-const requireAdmin = async (c: any, next: any) => {
+const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
 	const password = c.env.ADMIN_PASSWORD;
 	if (!password) {
 		return c.text(
@@ -258,6 +255,32 @@ async function timingSafeEqualStrings(a: string, b: string) {
 	return crypto.subtle.timingSafeEqual(hashA, hashB);
 }
 
+const statusBadge = (status: string) => {
+	if (status === "active") {
+		return `<span class="status-badge status-active">Active</span>`;
+	}
+	if (
+		status === "pending" ||
+		status === "pending_validation" ||
+		status === "pending_issuance" ||
+		status === "pending_deployment"
+	) {
+		return `<span class="status-badge status-pending">${status.replaceAll("_", " ")}</span>`;
+	}
+	if (
+		status === "error" ||
+		status === "deleted" ||
+		status === "validation_timed_out" ||
+		status === "expired"
+	) {
+		return `<span class="status-badge status-error">${status.replaceAll("_", " ")}</span>`;
+	}
+	if (status === "-") {
+		return "-";
+	}
+	return `<span class="status-badge status-pending">${status.replaceAll("_", " ")}</span>`;
+};
+
 /*
  * Admin page - For debugging/management
  */
@@ -275,7 +298,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 	 * DB data with custom hostname status
 	 */
 	try {
-		const projects = (await FetchTable(c.var.db, "projects")) as Array<Project>;
+		const projects = await GetAllProjects(c.var.db);
 		if (projects && projects.length > 0) {
 			body += `
         <div class="dataContainer">
@@ -297,8 +320,6 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 				let hostnameStatus = "-";
 				let sslStatus = "-";
 				let hostnameErrors: Array<string> = [];
-				let sslErrors: Array<string> = [];
-				let sslMethod = "";
 
 				if (project.custom_hostname) {
 					try {
@@ -309,38 +330,10 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 						hostnameStatus = status.status;
 						sslStatus = status.ssl?.status || "-";
 						hostnameErrors = status.verification_errors || [];
-						sslErrors = status.ssl?.validation_errors || [];
-						sslMethod = status.ssl?.validation_method || "";
 					} catch {
 						hostnameStatus = "error";
 					}
 				}
-
-				const statusBadge = (status: string) => {
-					if (status === "active") {
-						return `<span class="status-badge status-active">Active</span>`;
-					}
-					if (
-						status === "pending" ||
-						status === "pending_validation" ||
-						status === "pending_issuance" ||
-						status === "pending_deployment"
-					) {
-						return `<span class="status-badge status-pending">${status.replaceAll("_", " ")}</span>`;
-					}
-					if (
-						status === "error" ||
-						status === "deleted" ||
-						status === "validation_timed_out" ||
-						status === "expired"
-					) {
-						return `<span class="status-badge status-error">${status.replaceAll("_", " ")}</span>`;
-					}
-					if (status === "-") {
-						return "-";
-					}
-					return `<span class="status-badge status-pending">${status.replaceAll("_", " ")}</span>`;
-				};
 
 				// Helper to get user-friendly error message
 				const getFriendlyError = (errors: Array<string>) => {
@@ -369,7 +362,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 				};
 
 				// Helper to get user-friendly SSL status message
-				const getSSLMessage = (status: string, method: string) => {
+				const getSSLMessage = (status: string) => {
 					const sslFallbackOrigin =
 						c.env.FALLBACK_ORIGIN ||
 						(c.env.CUSTOM_DOMAIN
@@ -414,7 +407,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
               ${
 								hasSSLDetails
 									? `<div id="${rowId}-ssl" class="status-details${sslStatus === "validation_timed_out" || sslStatus === "expired" ? " error" : ""}" style="display: none;">
-                <div class="status-details-item">${getSSLMessage(sslStatus, sslMethod) || `Status: ${sslStatus.replaceAll("_", " ")}`}</div>
+                <div class="status-details-item">${getSSLMessage(sslStatus) || `Status: ${sslStatus.replaceAll("_", " ")}`}</div>
               </div>`
 									: ""
 							}
@@ -449,7 +442,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 		body += `<div class="success-card-label" style="margin-top: 24px;">Dispatch Namespace: ${c.env.DISPATCH_NAMESPACE_NAME}</div>`;
 		if (scripts && scripts.length > 0) {
 			// Filter to only show relevant fields
-			const filteredScripts = scripts.map((script: any) => ({
+			const filteredScripts = scripts.map((script) => ({
 				id: script.id,
 				created_on: script.created_on,
 				modified_on: script.modified_on,
@@ -519,8 +512,19 @@ app.post("/projects", withDbAndInit, async (c) => {
 			);
 		}
 
-		const { name, subdomain, script_content, custom_hostname, assets } =
-			await c.req.json();
+		const {
+			name,
+			subdomain,
+			script_content = "",
+			custom_hostname,
+			assets,
+		} = await c.req.json<{
+			name?: string;
+			subdomain?: string;
+			script_content?: string;
+			custom_hostname?: string | null;
+			assets?: Array<AssetFile>;
+		}>();
 
 		// Validate input - either script_content OR assets required
 		if (!name || !subdomain) {
@@ -565,7 +569,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 		if (assets && assets.length > 0) {
 			// Validate assets have content
 			const validAssets = assets.filter(
-				(a: AssetFile) => a.path && a.content && a.content.length > 0,
+				(a) => a.path && a.content && a.content.length > 0,
 			);
 			if (validAssets.length === 0) {
 				return c.text(
@@ -575,7 +579,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 			}
 
 			// Check for index.html
-			const hasIndex = validAssets.some((a: AssetFile) => {
+			const hasIndex = validAssets.some((a) => {
 				const p = a.path.toLowerCase();
 				return p === "index.html" || p.endsWith("/index.html");
 			});
@@ -583,7 +587,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 			if (!hasIndex) {
 				const samplePaths = validAssets
 					.slice(0, 5)
-					.map((a: AssetFile) => a.path)
+					.map((a) => a.path)
 					.join(", ");
 				return c.text(
 					`No index.html found. Your site needs an index.html file. Found: ${samplePaths}${validAssets.length > 5 ? "..." : ""}`,
@@ -594,7 +598,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 			const deployResult = await PutScriptWithAssetsInDispatchNamespace(
 				c.env,
 				subdomain,
-				validAssets as Array<AssetFile>,
+				validAssets,
 			);
 
 			if (!deployResult.success) {

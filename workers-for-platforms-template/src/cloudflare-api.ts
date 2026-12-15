@@ -80,6 +80,17 @@ export interface CustomHostnameStatus {
 	verification_errors?: Array<string>;
 }
 
+interface HostnameList {
+	success: boolean;
+	result?: Array<
+		CustomHostnameStatus & {
+			id: string;
+			ssl?: CustomHostnameStatus["ssl"] & { method?: string };
+		}
+	>;
+	errors?: Array<{ message: string }>;
+}
+
 export async function getCustomHostnameStatus(
 	env: Env,
 	hostname: string,
@@ -96,11 +107,7 @@ export async function getCustomHostnameStatus(
 			},
 		);
 
-		const result = (await response.json()) as {
-			success: boolean;
-			result?: Array<any>;
-			errors?: Array<{ message: string }>;
-		};
+		const result = await response.json<HostnameList>();
 
 		if (!response.ok || !result.success) {
 			const errorMsg = result.errors?.[0]?.message || "API request failed";
@@ -162,7 +169,7 @@ export async function deleteCustomHostname(
 			},
 		);
 
-		const listResult = await listResponse.json();
+		const listResult = await listResponse.json<HostnameList>();
 
 		if (
 			!listResponse.ok ||

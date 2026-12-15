@@ -4,7 +4,7 @@
 import type { ResourceValues } from "./types";
 
 function ResourceValueToString(value: ResourceValues, columnName?: string) {
-	if (value == null) {
+	if (value === null || value === undefined) {
 		return "null";
 	}
 

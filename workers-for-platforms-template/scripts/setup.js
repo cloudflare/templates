@@ -11,10 +11,13 @@
  * - Updates wrangler.toml with routes and resource IDs
  */
 
-const { execSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const readline = require("node:readline");
+
+const { errorMessage } = require("./setup-utils");
+
+/** @import { ApiResponse, NamedResource } from "./setup-utils" */
 
 const PROJECT_ROOT = path.join(__dirname, "..");
 
@@ -29,17 +32,46 @@ const colors = {
 	bold: "\u001b[1m",
 };
 
+/**
+ * @param {keyof typeof colors} color
+ * @param {string} message
+ */
 function log(color, message) {
 	console.log(`${colors[color]}${message}${colors.reset}`);
 }
 
+/**
+ * @param {keyof typeof colors} color
+ * @param {string} message
+ */
 function logBold(color, message) {
 	console.log(`${colors.bold}${colors[color]}${message}${colors.reset}`);
 }
 
+/**
+ * @typedef {object} SetupConfig
+ * @property {string} [accountId]
+ * @property {string} [accountName]
+ * @property {"token" | "key"} [authMethod]
+ * @property {string} [apiToken]
+ * @property {string} [apiKey]
+ * @property {string} [apiEmail]
+ * @property {string} [customDomain]
+ * @property {string} [zoneId]
+ * @property {string} [zoneName]
+ * @property {string} [fallbackOrigin]
+ * @property {boolean} [wfpAvailable]
+ * @property {NamedResource[]} [existingNamespaces]
+ * @property {string} [dispatchNamespaceId]
+ * @property {string} [dispatchToken]
+ * @property {boolean} [createdToken]
+ * @property {boolean} [routesAdded]
+ */
 class SetupManager {
 	constructor() {
+		/** @type {SetupConfig} */
 		this.config = {};
+		/** @type {Partial<Record<string, string>>} */
 		this.existingConfig = {};
 		this.rl = readline.createInterface({
 			input: process.stdin,
@@ -83,7 +115,7 @@ class SetupManager {
 			// Display final report
 			this.displayFinalReport();
 		} catch (error) {
-			log("red", `\n❌ Setup failed: ${error.message}`);
+			log("red", `\n❌ Setup failed: ${errorMessage(error)}`);
 			log("yellow", "\n💡 Troubleshooting:");
 			log("yellow", "   1. Verify your Cloudflare API credentials");
 			log(
@@ -97,6 +129,10 @@ class SetupManager {
 		}
 	}
 
+	/**
+	 * @param {string} question
+	 * @returns {Promise<string>}
+	 */
 	async prompt(question) {
 		return new Promise((resolve) => {
 			this.rl.question(question, (answer) => {
@@ -105,6 +141,10 @@ class SetupManager {
 		});
 	}
 
+	/**
+	 * @param {string} question
+	 * @param {string | undefined} defaultValue
+	 */
 	async promptWithDefault(question, defaultValue) {
 		if (defaultValue) {
 			const masked = this.maskSensitiveValue(question, defaultValue);
@@ -114,13 +154,17 @@ class SetupManager {
 		return this.prompt(`${question}: `);
 	}
 
+	/**
+	 * @param {string} question
+	 * @param {string} value
+	 */
 	maskSensitiveValue(question, value) {
 		const sensitivePatterns = ["TOKEN", "SECRET", "KEY", "PASSWORD"];
 		const isSensitive = sensitivePatterns.some((pattern) =>
 			question.toUpperCase().includes(pattern),
 		);
 		if (isSensitive && value.length > 8) {
-			return `${value.slice(0, 4)}...${value.substring(value.length - 4)}`;
+			return `${value.slice(0, 4)}...${value.slice(-4)}`;
 		}
 		return value;
 	}
@@ -246,6 +290,7 @@ class SetupManager {
 		log("green", "✅ Configuration collected\n");
 	}
 
+	/** @returns {Record<string, string>} */
 	getAuthHeaders() {
 		if (this.config.authMethod === "token") {
 			return {
@@ -254,8 +299,8 @@ class SetupManager {
 			};
 		} else {
 			return {
-				"X-Auth-Key": this.config.apiKey,
-				"X-Auth-Email": this.config.apiEmail,
+				"X-Auth-Key": this.config.apiKey ?? "",
+				"X-Auth-Email": this.config.apiEmail ?? "",
 				"Content-Type": "application/json",
 			};
 		}
@@ -272,6 +317,7 @@ class SetupManager {
 				},
 			);
 
+			/** @type {ApiResponse} */
 			const data = await response.json();
 
 			if (!response.ok || !data.success) {
@@ -286,13 +332,14 @@ class SetupManager {
 				{ headers: this.getAuthHeaders() },
 			);
 
+			/** @type {ApiResponse<NamedResource>} */
 			const accountData = await accountResponse.json();
 			if (accountData.success && accountData.result) {
 				log("green", `✅ Connected to account: ${accountData.result.name}`);
 				this.config.accountName = accountData.result.name;
 			}
 		} catch (error) {
-			throw new Error(`Credential validation failed: ${error.message}`, {
+			throw new Error(`Credential validation failed: ${errorMessage(error)}`, {
 				cause: error,
 			});
 		}
@@ -317,6 +364,7 @@ class SetupManager {
 					{ headers: this.getAuthHeaders() },
 				);
 
+				/** @type {ApiResponse<NamedResource[]>} */
 				const data = await response.json();
 
 				if (data.success && data.result && data.result.length > 0) {
@@ -333,7 +381,7 @@ class SetupManager {
 				`⚠️  Could not auto-detect zone for ${this.config.customDomain}`,
 			);
 		} catch (error) {
-			log("yellow", `⚠️  Zone detection failed: ${error.message}`);
+			log("yellow", `⚠️  Zone detection failed: ${errorMessage(error)}`);
 		}
 	}
 
@@ -359,6 +407,7 @@ class SetupManager {
 				{ headers: this.getAuthHeaders() },
 			);
 
+			/** @type {ApiResponse<NamedResource[]>} */
 			const data = await response.json();
 
 			if (
@@ -389,7 +438,7 @@ class SetupManager {
 		} catch (error) {
 			log(
 				"yellow",
-				`⚠️  Could not check Workers for Platforms: ${error.message}`,
+				`⚠️  Could not check Workers for Platforms: ${errorMessage(error)}`,
 			);
 			this.config.wfpAvailable = false;
 		}
@@ -429,9 +478,10 @@ class SetupManager {
 				},
 			);
 
+			/** @type {ApiResponse<NamedResource>} */
 			const data = await response.json();
 
-			if (response.ok && data.success) {
+			if (response.ok && data.success && data.result) {
 				log("green", `✅ Created dispatch namespace '${namespaceName}'`);
 				this.config.dispatchNamespaceId = data.result.id;
 			} else if (
@@ -447,7 +497,7 @@ class SetupManager {
 		} catch (error) {
 			log(
 				"yellow",
-				`⚠️  Could not create dispatch namespace: ${error.message}`,
+				`⚠️  Could not create dispatch namespace: ${errorMessage(error)}`,
 			);
 		}
 	}
@@ -510,6 +560,7 @@ class SetupManager {
 				},
 			);
 
+			/** @type {ApiResponse<{ id: string, value: string }>} */
 			const tokenData = await tokenResponse.json();
 
 			if (tokenResponse.ok && tokenData.success && tokenData.result?.value) {
@@ -537,7 +588,7 @@ class SetupManager {
 				}
 			}
 		} catch (error) {
-			log("yellow", `⚠️  Token setup error: ${error.message}`);
+			log("yellow", `⚠️  Token setup error: ${errorMessage(error)}`);
 			if (this.config.authMethod === "token") {
 				this.config.dispatchToken = this.config.apiToken;
 			}
@@ -779,7 +830,9 @@ async function main() {
 	await setup.setup();
 }
 
-main().catch((error) => {
-	console.error("Setup failed:", error);
-	process.exit(1);
-});
+main().catch(
+	/** @param {unknown} error */ (error) => {
+		console.error("Setup failed:", error);
+		process.exit(1);
+	},
+);

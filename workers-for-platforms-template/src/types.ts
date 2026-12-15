@@ -17,11 +17,3 @@ export interface Project {
 	created_on: string;
 	modified_on: string;
 }
-
-/**
- * Arguments passed to Worker scripts via the dispatcher.
- * Used for passing context or configuration to dispatched Workers.
- */
-export interface WorkerArgs {
-	[key: string]: unknown;
-}

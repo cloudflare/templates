@@ -7,16 +7,17 @@ import { D1QB } from "workers-qb";
 
 import type { Env } from "./env";
 
-export const withDb: MiddlewareHandler<{
+export type AppEnv = {
 	Bindings: Env;
 	Variables: { db: D1QB };
-}> = async (c, next) => {
+};
+
+export const withDb: MiddlewareHandler<AppEnv> = async (c, next) => {
 	c.set("db", new D1QB(c.env.DB));
 	await next();
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function handleDispatchError(c: Context, e: any): Response {
+export function handleDispatchError(c: Context, e: unknown): Response {
 	if (e instanceof Error && e.message.startsWith("Worker not found")) {
 		return c.text("Script does not exist", 404);
 	}
