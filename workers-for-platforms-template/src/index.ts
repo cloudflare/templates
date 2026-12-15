@@ -25,6 +25,7 @@ import { Hono } from "hono";
 import type { MiddlewareHandler } from "hono";
 
 import {
+	queryResult,
 	GetAllProjects,
 	CreateProject,
 	GetProjectBySubdomain,
@@ -63,7 +64,7 @@ async function autoInitializeDatabase(db: D1QB): Promise<void> {
 
 	try {
 		// Check if projects table exists by trying to query it
-		const tableCheck = await db.fetchOne({
+		const tableCheck: unknown = await db.fetchOne({
 			tableName: "sqlite_master",
 			fields: "name",
 			where: {
@@ -72,7 +73,7 @@ async function autoInitializeDatabase(db: D1QB): Promise<void> {
 			},
 		});
 
-		if (!tableCheck.results) {
+		if (queryResult(tableCheck).results.length === 0) {
 			// Create projects table
 			await db.createTable({
 				tableName: "projects",

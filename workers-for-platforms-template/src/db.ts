@@ -2,7 +2,7 @@
 // Licensed under the APACHE LICENSE, VERSION 2.0 license found in the LICENSE file or at http://www.apache.org/licenses/LICENSE-2.0
 
 import type { D1QB } from "workers-qb";
-import type { ResourceRecord, Project } from "./types";
+import type { Project } from "./types";
 
 export async function Initialize(db: D1QB) {
 	const tables: Array<{ name: string; schema: string }> = [
@@ -28,16 +28,52 @@ export async function Initialize(db: D1QB) {
 	}
 }
 
-export async function FetchTable(
-	db: D1QB,
-	table: string,
-): Promise<Array<ResourceRecord> | undefined> {
+// workers-qb 0.1.1 uses D1 all() even for fetchOne (with LIMIT 1).
+// Its return type is untyped, so narrow the rows before using them.
+function hasRows(result: unknown): result is Pick<D1Result, "results"> {
 	return (
-		await db.fetchAll({
-			tableName: table,
-			fields: "*",
-		})
-	).results;
+		typeof result === "object" &&
+		result !== null &&
+		"results" in result &&
+		Array.isArray(result.results)
+	);
+}
+
+export function queryResult(result: unknown) {
+	if (!hasRows(result)) {
+		throw new TypeError("Unexpected D1 query result");
+	}
+	return result;
+}
+
+function isProject(row: unknown): row is Project {
+	return (
+		typeof row === "object" &&
+		row !== null &&
+		"id" in row &&
+		typeof row.id === "string" &&
+		"name" in row &&
+		typeof row.name === "string" &&
+		"subdomain" in row &&
+		typeof row.subdomain === "string" &&
+		(!("custom_hostname" in row) ||
+			row.custom_hostname === null ||
+			typeof row.custom_hostname === "string") &&
+		"script_content" in row &&
+		typeof row.script_content === "string" &&
+		"created_on" in row &&
+		typeof row.created_on === "string" &&
+		"modified_on" in row &&
+		typeof row.modified_on === "string"
+	);
+}
+
+function projectRows(result: unknown): Array<Project> {
+	const rows = queryResult(result).results;
+	if (!rows.every(isProject)) {
+		throw new TypeError("Unexpected project row");
+	}
+	return rows;
 }
 
 export async function CreateProject(db: D1QB, project: Project) {
@@ -47,17 +83,18 @@ export async function CreateProject(db: D1QB, project: Project) {
 		custom_hostname: project.custom_hostname || null,
 	};
 
-	return db.insert({
+	const result: unknown = await db.insert({
 		tableName: "projects",
 		data: dbProject,
 	});
+	return queryResult(result);
 }
 
 export async function GetProjectBySubdomain(
 	db: D1QB,
 	subdomain: string,
 ): Promise<Project | null> {
-	const result = await db.fetchOne({
+	const result: unknown = await db.fetchOne({
 		tableName: "projects",
 		fields: "*",
 		where: {
@@ -65,14 +102,14 @@ export async function GetProjectBySubdomain(
 			params: [subdomain],
 		},
 	});
-	return result.results as Project | null;
+	return projectRows(result)[0] ?? null;
 }
 
 export async function GetProjectByCustomHostname(
 	db: D1QB,
 	hostname: string,
 ): Promise<Project | null> {
-	const result = await db.fetchOne({
+	const result: unknown = await db.fetchOne({
 		tableName: "projects",
 		fields: "*",
 		where: {
@@ -80,15 +117,15 @@ export async function GetProjectByCustomHostname(
 			params: [hostname],
 		},
 	});
-	return result.results as Project | null;
+	return projectRows(result)[0] ?? null;
 }
 
 export async function GetAllProjects(db: D1QB): Promise<Array<Project>> {
-	const result = await db.fetchAll({
+	const result: unknown = await db.fetchAll({
 		tableName: "projects",
 		fields: "*",
 	});
-	return (result.results as Array<Project>) || [];
+	return projectRows(result);
 }
 
 export async function UpdateProject(
@@ -96,7 +133,7 @@ export async function UpdateProject(
 	projectId: string,
 	updates: Partial<Project>,
 ) {
-	return db.update({
+	const result: unknown = await db.update({
 		tableName: "projects",
 		data: updates,
 		where: {
@@ -104,4 +141,5 @@ export async function UpdateProject(
 			params: [projectId],
 		},
 	});
+	return queryResult(result);
 }

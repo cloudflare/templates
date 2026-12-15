@@ -217,10 +217,7 @@ describe("Input Validation", () => {
 			}),
 		});
 
-		// Will fail due to missing env config in test, but validates input first
-		const text = await response.text();
-		// Should NOT contain subdomain validation error
-		expect(text).not.toContain("lowercase letters, numbers, and hyphens");
+		expect(response.status).toBe(201);
 	});
 
 	it("should accept valid subdomain with numbers", async () => {
@@ -235,7 +232,6 @@ describe("Input Validation", () => {
 			}),
 		});
 
-		const text = await response.text();
-		expect(text).not.toContain("lowercase letters, numbers, and hyphens");
+		expect(response.status).toBe(201);
 	});
 });
