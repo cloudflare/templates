@@ -7,7 +7,6 @@
  */
 
 import { formatDate } from "../utils/formatters.js";
-import { modalHandlers } from "./ui.js";
 
 export function renderOrganizationsTable(organizations, onDelete) {
 	const tbody = document.getElementById("orgsTableBody");
@@ -23,19 +22,19 @@ export function renderOrganizationsTable(organizations, onDelete) {
 
 		const idTd = document.createElement("td");
 		idTd.textContent = org.id;
-		tr.appendChild(idTd);
+		tr.append(idTd);
 
 		const nameTd = document.createElement("td");
 		nameTd.textContent = org.name;
-		tr.appendChild(nameTd);
+		tr.append(nameTd);
 
 		const createdTd = document.createElement("td");
 		createdTd.textContent = formatDate(org.created_at);
-		tr.appendChild(createdTd);
+		tr.append(createdTd);
 
 		const updatedTd = document.createElement("td");
 		updatedTd.textContent = formatDate(org.updated_at);
-		tr.appendChild(updatedTd);
+		tr.append(updatedTd);
 
 		const actionsTd = document.createElement("td");
 		actionsTd.className = "actions-column";
@@ -44,13 +43,15 @@ export function renderOrganizationsTable(organizations, onDelete) {
 		deleteBtn.className = "btn small danger";
 		deleteBtn.textContent = "Delete";
 		deleteBtn.addEventListener("click", () => {
-			if (onDelete) onDelete(org);
+			if (onDelete) {
+				onDelete(org);
+			}
 		});
 
-		actionsTd.appendChild(deleteBtn);
-		tr.appendChild(actionsTd);
+		actionsTd.append(deleteBtn);
+		tr.append(actionsTd);
 
-		tbody.appendChild(tr);
+		tbody.append(tr);
 	});
 }
 
@@ -68,23 +69,23 @@ export function renderUsersTable(users, onEdit, onDelete) {
 
 		const idTd = document.createElement("td");
 		idTd.textContent = user.id;
-		tr.appendChild(idTd);
+		tr.append(idTd);
 
 		const usernameTd = document.createElement("td");
 		usernameTd.textContent = user.username;
-		tr.appendChild(usernameTd);
+		tr.append(usernameTd);
 
 		const orgTd = document.createElement("td");
 		orgTd.textContent = user.organization_name || "None";
-		tr.appendChild(orgTd);
+		tr.append(orgTd);
 
 		const createdTd = document.createElement("td");
 		createdTd.textContent = formatDate(user.created_at);
-		tr.appendChild(createdTd);
+		tr.append(createdTd);
 
 		const updatedTd = document.createElement("td");
 		updatedTd.textContent = formatDate(user.updated_at);
-		tr.appendChild(updatedTd);
+		tr.append(updatedTd);
 
 		const actionsTd = document.createElement("td");
 		actionsTd.className = "actions-column";
@@ -93,7 +94,9 @@ export function renderUsersTable(users, onEdit, onDelete) {
 		editBtn.className = "btn small secondary";
 		editBtn.textContent = "Edit";
 		editBtn.addEventListener("click", () => {
-			if (onEdit) onEdit(user);
+			if (onEdit) {
+				onEdit(user);
+			}
 		});
 
 		const deleteBtn = document.createElement("button");
@@ -101,14 +104,16 @@ export function renderUsersTable(users, onEdit, onDelete) {
 		deleteBtn.textContent = "Delete";
 		deleteBtn.style.marginLeft = "5px";
 		deleteBtn.addEventListener("click", () => {
-			if (onDelete) onDelete(user);
+			if (onDelete) {
+				onDelete(user);
+			}
 		});
 
-		actionsTd.appendChild(editBtn);
-		actionsTd.appendChild(deleteBtn);
-		tr.appendChild(actionsTd);
+		actionsTd.append(editBtn);
+		actionsTd.append(deleteBtn);
+		tr.append(actionsTd);
 
-		tbody.appendChild(tr);
+		tbody.append(tr);
 	});
 }
 
@@ -119,8 +124,8 @@ function renderEmptyState(tbody, colSpan, message) {
 	emptyCell.textContent = message;
 	emptyCell.style.textAlign = "center";
 	emptyCell.style.padding = "2rem";
-	emptyRow.appendChild(emptyCell);
-	tbody.appendChild(emptyRow);
+	emptyRow.append(emptyCell);
+	tbody.append(emptyRow);
 }
 
 export function updateOrganizationDropdowns(organizations) {
@@ -140,13 +145,13 @@ export function updateOrganizationDropdowns(organizations) {
 			const filterOption = document.createElement("option");
 			filterOption.value = org.id;
 			filterOption.textContent = org.name;
-			orgFilter.appendChild(filterOption);
+			orgFilter.append(filterOption);
 
 			// Add to user form dropdown
 			const userOption = document.createElement("option");
 			userOption.value = org.id;
 			userOption.textContent = org.name;
-			userOrg.appendChild(userOption);
+			userOrg.append(userOption);
 		});
 
 		// Restore selected values if possible

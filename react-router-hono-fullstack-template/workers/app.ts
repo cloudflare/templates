@@ -1,7 +1,14 @@
+import type { Context } from "hono";
 import { Hono } from "hono";
 import { createRequestHandler } from "react-router";
 
-const app = new Hono();
+declare module "react-router" {
+	export interface AppLoadContext {
+		cloudflare: { env: Env; ctx: Context["executionCtx"] };
+	}
+}
+
+const app = new Hono<{ Bindings: Env }>();
 
 // Add more routes here
 

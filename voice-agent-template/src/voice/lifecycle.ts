@@ -1,4 +1,4 @@
-export const CONVERSATION_RETENTION_MS = 60 * 60 * 1_000;
+export const CONVERSATION_RETENTION_MS = 60 * 60 * 1000;
 
 export interface CallClaim {
 	activeCallId: string;
@@ -42,5 +42,5 @@ export function nextConversationCleanupDeadline(
 export function normalizeConversationCleanupScheduleTime(
 	deadlineMs: number,
 ): number {
-	return Math.floor(deadlineMs / 1_000) * 1_000;
+	return Math.floor(deadlineMs / 1000) * 1000;
 }

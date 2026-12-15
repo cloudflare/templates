@@ -21,6 +21,14 @@ export class MyContainer extends DurableObject<Env> {
 		}
 	}
 
+	private get container() {
+		const { container } = this.ctx;
+		if (!container) {
+			throw new Error("Missing container binding");
+		}
+		return container;
+	}
+
 	async fetch(request: Request): Promise<Response> {
 		// Share startup across concurrent requests, including after a failed attempt.
 		this.starting ??= this.startAndWaitForPort().finally(() => {
@@ -33,11 +41,11 @@ export class MyContainer extends DurableObject<Env> {
 		url.host = "container";
 		const forwarded = new Request(url, request);
 		forwarded.headers.delete("host");
-		return this.ctx.container!.getTcpPort(PORT).fetch(forwarded);
+		return this.container.getTcpPort(PORT).fetch(forwarded);
 	}
 
 	private async startAndWaitForPort(): Promise<void> {
-		const container = this.ctx.container!;
+		const container = this.container;
 		if (!container.running) {
 			container.start({
 				image: container.images.base,
@@ -60,7 +68,9 @@ export class MyContainer extends DurableObject<Env> {
 					signal: AbortSignal.timeout(1000),
 				});
 				await response.body?.cancel();
-				if (response.ok) return;
+				if (response.ok) {
+					return;
+				}
 			} catch {
 				// The port may not be listening yet. Retry the readiness probe only.
 			}
@@ -70,9 +80,11 @@ export class MyContainer extends DurableObject<Env> {
 	}
 
 	private observeExit(): void {
-		if (this.monitoring) return;
-		this.monitoring = this.ctx
-			.container!.monitor()
+		if (this.monitoring) {
+			return;
+		}
+		this.monitoring = this.container
+			.monitor()
 			.then(() => console.log("Container exited successfully"))
 			.catch((error: unknown) => console.error("Container failed:", error))
 			.finally(() => {

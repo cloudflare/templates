@@ -6,7 +6,7 @@ export interface Env {
 	/**
 	 * Binding for the Workers AI API.
 	 */
-	AI: Ai;
+	AI: Pick<Ai, "run">;
 
 	/**
 	 * Binding for static assets.

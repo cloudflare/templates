@@ -10,8 +10,12 @@ function useBooks(filter, sortBy) {
 		const fetchBooks = async () => {
 			try {
 				const params = new URLSearchParams();
-				if (filter) params.append("genre", filter);
-				if (sortBy) params.append("sort", sortBy);
+				if (filter) {
+					params.append("genre", filter);
+				}
+				if (sortBy) {
+					params.append("sort", sortBy);
+				}
 
 				const url = `/api/books${params.toString() ? `?${params.toString()}` : ""}`;
 				const response = await fetch(url);
@@ -35,7 +39,7 @@ function useBooks(filter, sortBy) {
 			}
 		};
 
-		fetchBooks();
+		void fetchBooks();
 	}, [filter, sortBy]);
 
 	return { books, loading };
@@ -47,7 +51,11 @@ function BooksList({ filter, onSelectBook }) {
 	const { books, loading } = useBooks(filter, sortBy);
 
 	const handleBookSelect = (bookId) => {
-		onSelectBook ? onSelectBook(bookId) : navigate(`/book/${bookId}`);
+		if (onSelectBook) {
+			onSelectBook(bookId);
+		} else {
+			void navigate(`/book/${bookId}`);
+		}
 	};
 	const handleSortChange = (e) => {
 		setSortBy(e.target.value);

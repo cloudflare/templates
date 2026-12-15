@@ -83,14 +83,14 @@ export async function fetchBuildUrls(
 export async function fetchBuildLogs(
 	event: CloudflareEvent,
 	env: Env,
-): Promise<string[]> {
+): Promise<Array<string>> {
 	const accountId = event.metadata.accountId;
 
 	if (!accountId || !env.CLOUDFLARE_API_TOKEN) {
 		return [];
 	}
 
-	const logs: string[] = [];
+	const logs: Array<string> = [];
 
 	try {
 		let cursor: string | null = null;

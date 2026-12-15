@@ -14,16 +14,20 @@ function App() {
 	return (
 		<>
 			<div>
-				<a href="https://vite.dev" target="_blank">
+				<a href="https://vite.dev" target="_blank" rel="noreferrer">
 					<img src={viteLogo} className="logo" alt="Vite logo" />
 				</a>
-				<a href="https://react.dev" target="_blank">
+				<a href="https://react.dev" target="_blank" rel="noreferrer">
 					<img src={reactLogo} className="logo react" alt="React logo" />
 				</a>
-				<a href="https://hono.dev/" target="_blank">
+				<a href="https://hono.dev/" target="_blank" rel="noreferrer">
 					<img src={honoLogo} className="logo cloudflare" alt="Hono logo" />
 				</a>
-				<a href="https://workers.cloudflare.com/" target="_blank">
+				<a
+					href="https://workers.cloudflare.com/"
+					target="_blank"
+					rel="noreferrer"
+				>
 					<img
 						src={cloudflareLogo}
 						className="logo cloudflare"
@@ -34,6 +38,7 @@ function App() {
 			<h1>Vite + React + Hono + Cloudflare</h1>
 			<div className="card">
 				<button
+					type="button"
 					onClick={() => setCount((count) => count + 1)}
 					aria-label="increment"
 				>
@@ -45,10 +50,23 @@ function App() {
 			</div>
 			<div className="card">
 				<button
+					type="button"
 					onClick={() => {
 						fetch("/api/")
-							.then((res) => res.json() as Promise<{ name: string }>)
-							.then((data) => setName(data.name));
+							.then((res) => res.json())
+							.then((data: unknown) => {
+								if (
+									data &&
+									typeof data === "object" &&
+									"name" in data &&
+									typeof data.name === "string"
+								) {
+									setName(data.name);
+								} else {
+									setName("unknown");
+								}
+							})
+							.catch(() => setName("unavailable"));
 					}}
 					aria-label="get name"
 				>

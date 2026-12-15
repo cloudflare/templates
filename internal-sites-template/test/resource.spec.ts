@@ -25,7 +25,7 @@ afterAll(() => {
 
 describe("static asset uploads", () => {
 	it("uploads assets as file parts with their content types", async () => {
-		const assets: UploadedAsset[] = [
+		const assets: Array<UploadedAsset> = [
 			{
 				path: "index.html",
 				content: new TextEncoder().encode("<!doctype html><title>Test</title>"),
@@ -37,7 +37,7 @@ describe("static asset uploads", () => {
 				contentType: "text/css; charset=utf-8",
 			},
 		];
-		let hashes: string[] = [];
+		let hashes: Array<string> = [];
 		let assetUploadBody = "";
 
 		fetchMock
@@ -90,10 +90,14 @@ describe("static asset uploads", () => {
 });
 
 async function readBody(body: unknown): Promise<string> {
-	if (typeof body === "string") return body;
-	if (body instanceof Uint8Array) return new TextDecoder().decode(body);
+	if (typeof body === "string") {
+		return body;
+	}
+	if (body instanceof Uint8Array) {
+		return new TextDecoder().decode(body);
+	}
 
-	const chunks: Uint8Array[] = [];
+	const chunks: Array<Uint8Array> = [];
 	for await (const chunk of body as AsyncIterable<Uint8Array>) {
 		chunks.push(chunk);
 	}

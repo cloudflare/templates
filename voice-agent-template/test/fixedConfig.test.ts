@@ -9,7 +9,7 @@ import {
 	DOCS_AGENT,
 } from "../src/voice/trustedAgent";
 
-function fixedMessage(overrides: Record<string, unknown> = {}) {
+function fixedMessage(overrides: object = {}) {
 	return {
 		type: "voice_config",
 		agentId: FIXED_VOICE_CONFIG.agentId,

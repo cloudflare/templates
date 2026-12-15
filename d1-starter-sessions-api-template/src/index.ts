@@ -27,16 +27,16 @@ export default {
 			response.headers.set("x-d1-bookmark", session.getBookmark() ?? "");
 
 			return response;
-		} catch (e) {
+		} catch (error) {
 			console.error({
 				message: "Failed to handle request",
-				error: String(e),
-				errorProps: e,
+				error: String(error),
+				errorProps: error,
 				url,
 				bookmark,
 			});
 			return Response.json(
-				{ error: String(e), errorDetails: e },
+				{ error: String(error), errorDetails: error },
 				{ status: 500 },
 			);
 		}
@@ -131,12 +131,12 @@ async function withTablesInitialized(
 	// same request, it will fail due to the body stream already being consumed.
 	try {
 		return await handler(request.clone(), session);
-	} catch (e) {
-		if (String(e).includes("no such table: Orders: SQLITE_ERROR")) {
+	} catch (error) {
+		if (String(error).includes("no such table: Orders: SQLITE_ERROR")) {
 			await initTables(session);
 			return await handler(request.clone(), session);
 		}
-		throw e;
+		throw error;
 	}
 }
 

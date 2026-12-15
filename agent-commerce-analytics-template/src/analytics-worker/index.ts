@@ -54,7 +54,9 @@ async function maybeSeed(env: Env): Promise<void> {
 		seedDisabledInIsolate =
 			(env.SEED_DEMO_DATA ?? "true").toLowerCase() === "false";
 	}
-	if (seedDisabledInIsolate) return;
+	if (seedDisabledInIsolate) {
+		return;
+	}
 	// When seed is enabled, ask the store — `seedDemoDataIfNeeded` does a
 	// single KV `get` on the marker key and returns immediately if already
 	// seeded. That's the right cost on the dev/demo path.
@@ -158,7 +160,7 @@ app.post("/api/events", async (c) => {
 
 app.post("/api/events/batch", async (c) => {
 	try {
-		const batch = await c.req.json<AgentEvent[]>();
+		const batch = await c.req.json<Array<AgentEvent>>();
 		if (!Array.isArray(batch)) {
 			return c.json({ error: "Body must be an array of events" }, 400);
 		}

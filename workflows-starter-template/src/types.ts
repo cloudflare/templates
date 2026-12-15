@@ -34,7 +34,7 @@ export interface WorkflowUpdateMessage {
 }
 
 // Step definitions for the workflow
-export const WORKFLOW_STEPS: StepDefinition[] = [
+export const WORKFLOW_STEPS: Array<StepDefinition> = [
 	{
 		id: "process-data",
 		name: "process data",

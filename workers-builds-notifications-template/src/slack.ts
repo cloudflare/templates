@@ -25,7 +25,7 @@ import {
 // =============================================================================
 
 export interface SlackPayload {
-	blocks: KnownBlock[];
+	blocks: Array<KnownBlock>;
 }
 
 // =============================================================================
@@ -61,17 +61,17 @@ function buildSectionBlock(
 /**
  * Builds a context block from mrkdwn elements.
  */
-function buildContextBlock(elements: MrkdwnElement[]): ContextBlock {
+function buildContextBlock(elements: Array<MrkdwnElement>): ContextBlock {
 	return { type: "context", elements };
 }
 
 /**
  * Builds context elements (branch, commit, author) from event metadata.
  */
-function buildContextElements(event: CloudflareEvent): MrkdwnElement[] {
+function buildContextElements(event: CloudflareEvent): Array<MrkdwnElement> {
 	const meta = event.payload?.buildTriggerMetadata;
 	const commitUrl = getCommitUrl(event);
-	const elements: MrkdwnElement[] = [];
+	const elements: Array<MrkdwnElement> = [];
 
 	if (meta?.branch) {
 		elements.push({
@@ -81,7 +81,7 @@ function buildContextElements(event: CloudflareEvent): MrkdwnElement[] {
 	}
 
 	if (meta?.commitHash) {
-		const commitText = meta.commitHash.substring(0, 7);
+		const commitText = meta.commitHash.slice(0, 7);
 		elements.push({
 			type: "mrkdwn",
 			text: `*Commit:* ${commitUrl ? `<${commitUrl}|${commitText}>` : `\`${commitText}\``}`,
@@ -119,7 +119,7 @@ function buildSuccessMessage(
 			: "View Build";
 	const buttonUrl = isProduction ? liveUrl || dashUrl : previewUrl || dashUrl;
 
-	const blocks: KnownBlock[] = [
+	const blocks: Array<KnownBlock> = [
 		buildSectionBlock(`✅  *${title}*\n*${workerName}*`, buttonText, buttonUrl),
 	];
 
@@ -133,13 +133,13 @@ function buildSuccessMessage(
 
 function buildFailureMessage(
 	event: CloudflareEvent,
-	logs: string[],
+	logs: Array<string>,
 ): SlackPayload {
 	const workerName = event.source?.workerName || "Worker";
 	const dashUrl = getDashboardUrl(event);
 	const error = extractBuildError(logs);
 
-	const blocks: KnownBlock[] = [
+	const blocks: Array<KnownBlock> = [
 		buildSectionBlock(
 			`❌  *Build Failed*\n*${workerName}*`,
 			dashUrl ? "View Logs" : undefined,
@@ -166,7 +166,7 @@ function buildCancelledMessage(event: CloudflareEvent): SlackPayload {
 	const workerName = event.source?.workerName || "Worker";
 	const dashUrl = getDashboardUrl(event);
 
-	const blocks: KnownBlock[] = [
+	const blocks: Array<KnownBlock> = [
 		buildSectionBlock(
 			`⚠️  *Build Cancelled*\n*${workerName}*`,
 			dashUrl ? "View Build" : undefined,
@@ -204,7 +204,7 @@ export function buildSlackPayload(
 	event: CloudflareEvent,
 	previewUrl: string | null,
 	liveUrl: string | null,
-	logs: string[],
+	logs: Array<string>,
 ): SlackPayload {
 	const status = getBuildStatus(event);
 	const meta = event.payload?.buildTriggerMetadata;

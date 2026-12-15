@@ -292,7 +292,9 @@ export default {
 		env: {
 			CLOUDFLARE_API_TOKEN: string;
 			CLOUDFLARE_ACCOUNT_ID: string;
-			DISPATCHER: any;
+			DISPATCHER: {
+				get(name: string): { fetch(request: Request): Promise<Response> };
+			};
 			READONLY: string | boolean;
 		},
 	) {
@@ -319,9 +321,18 @@ export default {
 				);
 			}
 			try {
-				const { scriptName, code } = await request.json();
+				const body: unknown = await request.json();
 
-				if (!scriptName || !code) {
+				if (
+					!body ||
+					typeof body !== "object" ||
+					!("scriptName" in body) ||
+					typeof body.scriptName !== "string" ||
+					!body.scriptName ||
+					!("code" in body) ||
+					typeof body.code !== "string" ||
+					!body.code
+				) {
 					return new Response(
 						JSON.stringify({ error: "Missing scriptName or code" }),
 						{
@@ -331,6 +342,7 @@ export default {
 					);
 				}
 
+				const { scriptName, code } = body;
 				const result = await deploySnippetToNamespace(
 					{
 						namespaceName: "my-dispatch-namespace",
@@ -344,10 +356,15 @@ export default {
 					headers: { "Content-Type": "application/json" },
 				});
 			} catch (error) {
-				return new Response(JSON.stringify({ error: error.message }), {
-					status: 500,
-					headers: { "Content-Type": "application/json" },
-				});
+				return new Response(
+					JSON.stringify({
+						error: error instanceof Error ? error.message : "Deployment failed",
+					}),
+					{
+						status: 500,
+						headers: { "Content-Type": "application/json" },
+					},
+				);
 			}
 		}
 
@@ -357,8 +374,11 @@ export default {
 		try {
 			const worker = env.DISPATCHER.get(workerName);
 			return await worker.fetch(request);
-		} catch (e) {
-			if (e.message.startsWith("Worker not found")) {
+		} catch (error) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Worker not found")
+			) {
 				return new Response(`Worker '${workerName}' not found`, {
 					status: 404,
 				});

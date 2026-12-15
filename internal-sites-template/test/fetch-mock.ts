@@ -13,7 +13,7 @@ interface PendingInterceptor {
 	headers?: HeadersInit;
 }
 
-const pendingInterceptors: PendingInterceptor[] = [];
+const pendingInterceptors: Array<PendingInterceptor> = [];
 
 export const fetchMock = {
 	activate() {

@@ -26,7 +26,9 @@ export async function checkTables() {
 
 export async function initializeTables() {
 	const response = await fetch("/api/initialize", { method: "POST" });
-	if (!response.ok) throw new Error("Failed to initialize tables");
+	if (!response.ok) {
+		throw new Error("Failed to initialize tables");
+	}
 	return response.json();
 }
 
@@ -76,7 +78,9 @@ export const organizationApi = {
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ name }),
 		});
-		if (!response.ok) throw new Error("Failed to create organization");
+		if (!response.ok) {
+			throw new Error("Failed to create organization");
+		}
 		return response.json();
 	},
 
@@ -84,7 +88,9 @@ export const organizationApi = {
 		const response = await fetch(`/api/organizations/${id}`, {
 			method: "DELETE",
 		});
-		if (!response.ok) throw new Error("Failed to delete organization");
+		if (!response.ok) {
+			throw new Error("Failed to delete organization");
+		}
 		return response.json();
 	},
 };
@@ -99,7 +105,9 @@ export const userApi = {
 				organization_id: organizationId || null,
 			}),
 		});
-		if (!response.ok) throw new Error("Failed to create user");
+		if (!response.ok) {
+			throw new Error("Failed to create user");
+		}
 		return response.json();
 	},
 
@@ -112,7 +120,9 @@ export const userApi = {
 				organization_id: organizationId || null,
 			}),
 		});
-		if (!response.ok) throw new Error("Failed to update user");
+		if (!response.ok) {
+			throw new Error("Failed to update user");
+		}
 		return response.json();
 	},
 
@@ -120,7 +130,9 @@ export const userApi = {
 		const response = await fetch(`/api/users/${id}`, {
 			method: "DELETE",
 		});
-		if (!response.ok) throw new Error("Failed to delete user");
+		if (!response.ok) {
+			throw new Error("Failed to delete user");
+		}
 		return response.json();
 	},
 };

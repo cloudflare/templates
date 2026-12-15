@@ -6,11 +6,11 @@ const BASE = "https://example.com";
 describe("voice agent worker", () => {
 	it("serves an unauthenticated health endpoint with the fixed pipeline", async () => {
 		const response = await SELF.fetch(`${BASE}/health`);
-		const body = (await response.json()) as {
+		const body = await response.json<{
 			status: string;
 			agent: string;
 			pipeline: Record<string, string>;
-		};
+		}>();
 
 		expect(response.status).toBe(200);
 		expect(body).toEqual({

@@ -49,12 +49,14 @@ function App() {
 			}
 		};
 
-		loadGenres();
+		void loadGenres();
 	}, []);
 
 	// Load book details when a book is selected via URL
 	useEffect(() => {
-		if (!bookId) return;
+		if (!bookId) {
+			return;
+		}
 
 		const fetchBookDetail = async () => {
 			setLoading(true);
@@ -93,18 +95,18 @@ function App() {
 			}
 		};
 
-		fetchBookDetail();
+		void fetchBookDetail();
 	}, [bookId]);
 
 	const handleSelectBook = (bookId) => {
-		navigate(`/book/${bookId}`);
+		void navigate(`/book/${bookId}`);
 	};
 
 	const handleSelectGenre = (genre) => {
 		if (genre) {
-			navigate(`/genre/${encodeURIComponent(genre)}`);
+			void navigate(`/genre/${encodeURIComponent(genre)}`);
 		} else {
-			navigate("/");
+			void navigate("/");
 		}
 	};
 

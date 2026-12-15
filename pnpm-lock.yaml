@@ -161,19 +161,22 @@ importers:
     devDependencies:
       '@cloudflare/oxlint-config':
         specifier: 0.3.0
-        version: 0.3.0(eslint@9.39.2(jiti@2.6.1))(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)))(tsrs@7.1.0-rc.1)(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0))
+        version: 0.3.0(eslint@9.39.2(jiti@2.6.1))(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)))(tsrs@7.1.0-rc.1)(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0))
       '@cloudflare/vite-plugin':
         specifier: 1.52.1
-        version: 1.52.1(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))(bufferutil@4.0.9)(utf-8-validate@5.0.10)(wrangler@4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10))
+        version: 1.52.1(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))(bufferutil@4.0.9)(utf-8-validate@5.0.10)(wrangler@4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10))
       '@cloudflare/workers-types':
         specifier: ^5.20261102.1
         version: 5.20261102.1
       '@react-router/dev':
         specifier: 7.18.5
-        version: 7.18.5(@types/node@25.0.3)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))(esbuild@0.28.2)(jiti@2.6.1)(react-router@7.18.5(react-dom@19.2.1(react@19.2.1))(react@19.2.1))(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(wrangler@4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.9.0)
+        version: 7.18.5(@types/node@24.10.1)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))(esbuild@0.28.2)(jiti@2.6.1)(react-router@7.18.5(react-dom@19.2.1(react@19.2.1))(react@19.2.1))(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(wrangler@4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.9.0)
       '@tailwindcss/vite':
         specifier: 4.1.17
-        version: 4.1.17(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))
+        version: 4.1.17(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))
+      '@types/node':
+        specifier: 24.10.1
+        version: 24.10.1
       '@types/react':
         specifier: 19.2.7
         version: 19.2.7
@@ -188,16 +191,16 @@ importers:
         version: 5.9.3
       vite:
         specifier: npm:@voidzero-dev/vite-plus-core@8.4.2000
-        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
+        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
       vite-plus:
         specifier: 1.10.0
-        version: 1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
+        version: 1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
       vite-tsconfig-paths:
         specifier: 5.1.4
-        version: 5.1.4(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))(typescript@5.9.3)
+        version: 5.1.4(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))(typescript@5.9.3)
       wrangler:
         specifier: 4.136.1
-        version: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
+        version: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
 
   astro-blog-starter-template:
     dependencies:
@@ -504,28 +507,31 @@ importers:
     devDependencies:
       '@cloudflare/oxlint-config':
         specifier: 0.3.0
-        version: 0.3.0(eslint@9.39.2(jiti@2.6.1))(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)))(tsrs@7.1.0-rc.1)(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0))
+        version: 0.3.0(eslint@9.39.2(jiti@2.6.1))(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)))(tsrs@7.1.0-rc.1)(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0))
       '@cloudflare/vitest-plugin':
         specifier: 1.4.10
-        version: 1.4.10(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10)(vitest@5.1.2)
+        version: 1.4.10(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10)(vitest@5.1.2(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)))
       '@cloudflare/workers-types':
         specifier: ^5.20260831.1
         version: 5.20261102.1
+      '@types/node':
+        specifier: 24.10.1
+        version: 24.10.1
       typescript:
         specifier: 5.9.3
         version: 5.9.3
       vite:
         specifier: npm:@voidzero-dev/vite-plus-core@8.4.2000
-        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
+        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
       vite-plus:
         specifier: 1.10.0
-        version: 1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
+        version: 1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))
+        version: 5.1.2(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))
       wrangler:
         specifier: 4.136.1
-        version: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
+        version: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
 
   grpc-container-template:
     devDependencies:
@@ -1132,6 +1138,12 @@ importers:
       '@types/node':
         specifier: 24.10.1
         version: 24.10.1
+      '@types/react':
+        specifier: 19.2.7
+        version: 19.2.7
+      '@types/react-dom':
+        specifier: 19.2.3
+        version: 19.2.3(@types/react@19.2.7)
       autoprefixer:
         specifier: 10.4.22
         version: 10.4.22(postcss@8.5.35)
@@ -1689,28 +1701,31 @@ importers:
     devDependencies:
       '@cloudflare/oxlint-config':
         specifier: 0.3.0
-        version: 0.3.0(eslint@9.39.2(jiti@2.6.1))(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)))(tsrs@7.1.0-rc.1)(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0))
+        version: 0.3.0(eslint@9.39.2(jiti@2.6.1))(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)))(tsrs@7.1.0-rc.1)(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0))
       '@cloudflare/vitest-plugin':
         specifier: 1.4.10
-        version: 1.4.10(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10)(vitest@5.1.2)
+        version: 1.4.10(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10)(vitest@5.1.2(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)))
       '@cloudflare/workers-types':
         specifier: ^5.20261102.1
         version: 5.20261102.1
+      '@types/node':
+        specifier: 24.10.1
+        version: 24.10.1
       typescript:
         specifier: 5.9.3
         version: 5.9.3
       vite:
         specifier: npm:@voidzero-dev/vite-plus-core@8.4.2000
-        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
+        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
       vite-plus:
         specifier: 1.10.0
-        version: 1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
+        version: 1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))
+        version: 5.1.2(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))
       wrangler:
         specifier: 4.136.1
-        version: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
+        version: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
 
   workflows-starter-template:
     dependencies:
@@ -1793,7 +1808,10 @@ importers:
     devDependencies:
       '@cloudflare/oxlint-config':
         specifier: 0.3.0
-        version: 0.3.0(eslint@9.39.2(jiti@2.6.1))(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)))(tsrs@7.1.0-rc.1)(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0))
+        version: 0.3.0(eslint@9.39.2(jiti@2.6.1))(oxlint@1.97.0(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)))(tsrs@7.1.0-rc.1)(vite-plus@1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0))
+      '@types/node':
+        specifier: 24.10.1
+        version: 24.10.1
       '@typescript-eslint/eslint-plugin':
         specifier: 8.50.0
         version: 8.50.0(@typescript-eslint/parser@8.50.0(eslint@9.39.2(jiti@2.6.1))(typescript@5.9.3))(eslint@9.39.2(jiti@2.6.1))(typescript@5.9.3)
@@ -1820,13 +1838,13 @@ importers:
         version: 2.43.1(bufferutil@4.0.9)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@3.25.67)
       vite:
         specifier: npm:@voidzero-dev/vite-plus-core@8.4.2000
-        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
+        version: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.10.1)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
       vite-plus:
         specifier: 1.10.0
-        version: 1.10.0(@opentelemetry/api@1.9.0)(@types/node@25.0.3)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
+        version: 1.10.0(@opentelemetry/api@1.9.0)(@types/node@24.10.1)(@vitest/ui@5.1.2(vitest@5.1.2))(bufferutil@4.0.9)(esbuild@0.28.2)(jiti@2.6.1)(playwright@1.64.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(yaml@2.9.0)
       wrangler:
         specifier: 4.136.1
-        version: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
+        version: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
       x402:
         specifier: 1.0.1
         version: 1.0.1(@solana/sysvars@5.1.0(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3))(@tanstack/query-core@5.90.11)(@tanstack/react-query@5.90.11(react@19.2.1))(@types/react@19.2.7)(aws4fetch@1.0.20)(bufferutil@4.0.9)(fastestsmallesttextencoderdecoder@1.0.22)(react@19.2.1)(typescript@5.9.3)(utf-8-validate@5.0.10)(ws@7.5.10(bufferutil@4.0.9)(utf-8-validate@5.0.10))
@@ -18144,6 +18162,26 @@ snapshots:
     dependencies:
       zod: 4.5.4
 
+  '@modelcontextprotocol/sdk@1.23.0(@cfworker/json-schema@4.1.1)(zod@3.25.76)':
+    dependencies:
+      ajv: 8.17.1
+      ajv-formats: 3.0.1(ajv@8.17.1)
+      content-type: 1.0.5
+      cors: 2.8.5
+      cross-spawn: 7.0.6
+      eventsource: 3.0.7
+      eventsource-parser: 3.0.5
+      express: 5.0.1
+      express-rate-limit: 7.5.1(express@5.0.1)
+      pkce-challenge: 5.0.0
+      raw-body: 3.0.0
+      zod: 3.25.76
+      zod-to-json-schema: 3.25.0(zod@3.25.76)
+    optionalDependencies:
+      '@cfworker/json-schema': 4.1.1
+    transitivePeerDependencies:
+      - supports-color
+
   '@modelcontextprotocol/sdk@1.23.0(@cfworker/json-schema@4.1.1)(zod@4.1.13)':
     dependencies:
       ajv: 8.17.1
@@ -18159,30 +18197,6 @@ snapshots:
       raw-body: 3.0.0
       zod: 4.1.13
       zod-to-json-schema: 3.25.0(zod@4.1.13)
-    optionalDependencies:
-      '@cfworker/json-schema': 4.1.1
-    transitivePeerDependencies:
-      - supports-color
-
-  '@modelcontextprotocol/sdk@1.30.0(@cfworker/json-schema@4.1.1)(zod@3.25.76)':
-    dependencies:
-      '@hono/node-server': 2.1.1(hono@4.13.5)
-      ajv: 8.17.1
-      ajv-formats: 3.0.1(ajv@8.17.1)
-      content-type: 1.0.5
-      cors: 2.8.5
-      cross-spawn: 7.0.6
-      eventsource: 3.0.7
-      eventsource-parser: 3.0.6
-      express: 5.2.1
-      express-rate-limit: 8.7.0(express@5.2.1)
-      hono: 4.13.5
-      jose: 6.1.3
-      json-schema-typed: 8.0.2
-      pkce-challenge: 5.0.0
-      raw-body: 3.0.0
-      zod: 3.25.76
-      zod-to-json-schema: 3.25.1(zod@3.25.76)
     optionalDependencies:
       '@cfworker/json-schema': 4.1.1
     transitivePeerDependencies:
@@ -18919,65 +18933,6 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
       wrangler: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@24.10.1)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
-    transitivePeerDependencies:
-      - '@arethetypeswrong/core'
-      - '@types/node'
-      - '@vitejs/devtools'
-      - '@volar/typescript'
-      - '@vue/language-core'
-      - '@yuku-toolchain/wasm'
-      - babel-plugin-macros
-      - esbuild
-      - jiti
-      - less
-      - publint
-      - sass
-      - sass-embedded
-      - stylus
-      - sugarss
-      - supports-color
-      - terser
-      - tsx
-      - unplugin-unused
-      - unrun
-      - vue-tsc
-      - yaml
-
-  '@react-router/dev@7.18.5(@types/node@25.0.3)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))(esbuild@0.28.2)(jiti@2.6.1)(react-router@7.18.5(react-dom@19.2.1(react@19.2.1))(react@19.2.1))(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(wrangler@4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10))(yaml@2.9.0)':
-    dependencies:
-      '@babel/core': 7.28.5
-      '@babel/generator': 7.28.5
-      '@babel/parser': 7.28.5
-      '@babel/plugin-syntax-jsx': 7.27.1(@babel/core@7.28.5)
-      '@babel/preset-typescript': 7.27.1(@babel/core@7.28.5)
-      '@babel/traverse': 7.28.5
-      '@babel/types': 7.28.5
-      '@react-router/node': 7.18.5(react-router@7.18.5(react-dom@19.2.1(react@19.2.1))(react@19.2.1))(typescript@5.9.3)
-      '@remix-run/node-fetch-server': 0.13.3
-      arg: 5.0.2
-      babel-dead-code-elimination: 1.0.10
-      chokidar: 4.0.3
-      dedent: 1.6.0
-      es-module-lexer: 1.7.0
-      exit-hook: 2.2.1
-      isbot: 5.1.32
-      jsesc: 3.0.2
-      lodash: 4.17.21
-      p-map: 7.0.4
-      pathe: 1.1.2
-      picocolors: 1.1.1
-      pkg-types: 2.4.0
-      prettier: 3.7.4
-      react-refresh: 0.14.2
-      react-router: 7.18.5(react-dom@19.2.1(react@19.2.1))(react@19.2.1)
-      semver: 7.8.5
-      tinyglobby: 0.2.17
-      valibot: 1.2.0(typescript@5.9.3)
-      vite: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
-      vite-node: 3.2.4(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)
-    optionalDependencies:
-      typescript: 5.9.3
-      wrangler: 4.136.1(@cloudflare/workers-types@5.20261102.1)(@types/node@25.0.3)(bufferutil@4.0.9)(utf-8-validate@5.0.10)
     transitivePeerDependencies:
       - '@arethetypeswrong/core'
       - '@types/node'
@@ -23167,7 +23122,7 @@ snapshots:
     dependencies:
       '@ai-sdk/openai': 2.0.72(zod@3.25.76)
       '@cfworker/json-schema': 4.1.1
-      '@modelcontextprotocol/sdk': 1.30.0(@cfworker/json-schema@4.1.1)(zod@3.25.76)
+      '@modelcontextprotocol/sdk': 1.23.0(@cfworker/json-schema@4.1.1)(zod@3.25.76)
       ai: 5.0.101(zod@3.25.76)
       cron-schedule: 6.0.0
       json-schema: 0.4.0
@@ -30769,17 +30724,6 @@ snapshots:
       - supports-color
       - typescript
 
-  vite-tsconfig-paths@5.1.4(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0))(typescript@5.9.3):
-    dependencies:
-      debug: 4.4.3
-      globrex: 0.1.2
-      tsconfck: 3.1.6(typescript@5.9.3)
-    optionalDependencies:
-      vite: '@voidzero-dev/vite-plus-core@8.4.2000(@types/node@25.0.3)(esbuild@0.28.2)(jiti@2.6.1)(terser@5.16.9)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.9.0)'
-    transitivePeerDependencies:
-      - supports-color
-      - typescript
-
   vite-tsconfig-paths@5.1.4(typescript@5.9.3)(vite@5.4.14(@types/node@25.0.3)(lightningcss@1.33.0)(terser@5.16.9)):
     dependencies:
       debug: 4.4.3
@@ -31648,6 +31592,10 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.30.1
       '@yuku-toolchain/win32-arm64': 0.30.1
       '@yuku-toolchain/win32-x64': 0.30.1
+
+  zod-to-json-schema@3.25.0(zod@3.25.76):
+    dependencies:
+      zod: 3.25.76
 
   zod-to-json-schema@3.25.0(zod@4.1.13):
     dependencies:

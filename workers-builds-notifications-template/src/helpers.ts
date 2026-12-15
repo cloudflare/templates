@@ -35,7 +35,9 @@ export function getBuildStatus(event: CloudflareEvent): BuildStatus {
  * Returns true for undefined (defaults to production).
  */
 export function isProductionBranch(branch: string | undefined): boolean {
-	if (!branch) return true;
+	if (!branch) {
+		return true;
+	}
 	return ["main", "master", "production", "prod"].includes(
 		branch.toLowerCase(),
 	);
@@ -52,7 +54,9 @@ export function isProductionBranch(branch: string | undefined): boolean {
  * "@username" -> "@username" (edge case)
  */
 export function extractAuthorName(author: string | undefined): string | null {
-	if (!author) return null;
+	if (!author) {
+		return null;
+	}
 	if (author.includes("@")) {
 		const name = author.split("@")[0];
 		return name || author; // Fallback if split yields empty string
@@ -90,7 +94,9 @@ export function getDashboardUrl(event: CloudflareEvent): string | null {
 		event.payload?.buildTriggerMetadata?.repoName ||
 		"worker";
 
-	if (!accountId || !buildUuid) return null;
+	if (!accountId || !buildUuid) {
+		return null;
+	}
 
 	return `https://dash.cloudflare.com/${accountId}/workers/services/view/${workerName}/production/builds/${buildUuid}`;
 }
@@ -138,7 +144,7 @@ const ERROR_KEYWORDS = [
  * Looks for the FIRST error (root cause) rather than the last.
  * Truncates long errors to 500 characters.
  */
-export function extractBuildError(logs: string[]): string {
+export function extractBuildError(logs: Array<string>): string {
 	if (!logs || logs.length === 0) {
 		return "No logs available";
 	}
@@ -146,9 +152,15 @@ export function extractBuildError(logs: string[]): string {
 	// Look for the FIRST error (not last) - it's usually the root cause
 	for (let i = 0; i < logs.length; i++) {
 		const line = logs[i];
-		if (!line?.trim()) continue;
-		if (line.trim().startsWith("at ")) continue; // Skip stack traces
-		if (IGNORE_PATTERNS.some((pattern) => pattern.test(line))) continue;
+		if (!line?.trim()) {
+			continue;
+		}
+		if (line.trim().startsWith("at ")) {
+			continue;
+		} // Skip stack traces
+		if (IGNORE_PATTERNS.some((pattern) => pattern.test(line))) {
+			continue;
+		}
 
 		if (ERROR_PATTERNS.some((pattern) => pattern.test(line))) {
 			let errorMsg = line.trim();
@@ -172,8 +184,12 @@ export function extractBuildError(logs: string[]): string {
 	// Fallback: look for common error keywords
 	for (let i = 0; i < logs.length; i++) {
 		const line = logs[i];
-		if (!line?.trim()) continue;
-		if (IGNORE_PATTERNS.some((pattern) => pattern.test(line))) continue;
+		if (!line?.trim()) {
+			continue;
+		}
+		if (IGNORE_PATTERNS.some((pattern) => pattern.test(line))) {
+			continue;
+		}
 
 		if (ERROR_KEYWORDS.some((keyword) => line.includes(keyword))) {
 			return truncate(line.trim(), 500);
@@ -192,5 +208,5 @@ export function extractBuildError(logs: string[]): string {
 }
 
 function truncate(str: string, maxLength: number): string {
-	return str.length > maxLength ? str.substring(0, maxLength) + "..." : str;
+	return str.length > maxLength ? str.slice(0, maxLength) + "..." : str;
 }

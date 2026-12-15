@@ -2,9 +2,8 @@ import {
 	elapsedMsSince,
 	logVoiceMetric,
 	voiceBindingFallbackLifecycle,
-	type VoiceBindingResponseShape,
-	type VoiceMetricContext,
 } from "./metrics";
+import type { VoiceBindingResponseShape, VoiceMetricContext } from "./metrics";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -15,7 +14,9 @@ function hasItems(value: unknown): boolean {
 }
 
 function hasAbortedSignal(options: unknown): boolean {
-	if (!isRecord(options) || !isRecord(options.signal)) return false;
+	if (!isRecord(options) || !isRecord(options.signal)) {
+		return false;
+	}
 	return options.signal.aborted === true;
 }
 
@@ -24,9 +25,15 @@ function isAbortError(error: unknown): boolean {
 }
 
 function responseShape(response: unknown): VoiceBindingResponseShape {
-	if (response instanceof ReadableStream) return "stream";
-	if (!isRecord(response)) return "unknown";
-	if (hasItems(response.choices)) return "chat-completion";
+	if (response instanceof ReadableStream) {
+		return "stream";
+	}
+	if (!isRecord(response)) {
+		return "unknown";
+	}
+	if (hasItems(response.choices)) {
+		return "chat-completion";
+	}
 	if (
 		(typeof response.response === "string" && response.response.length > 0) ||
 		hasItems(response.tool_calls)
@@ -46,9 +53,12 @@ export function createVoiceAIBinding(
 ): Ai {
 	return new Proxy(binding, {
 		get(target, property) {
-			if (property !== "run") return Reflect.get(target, property, target);
+			if (property !== "run") {
+				const forwarded: unknown = Reflect.get(target, property, target);
+				return forwarded;
+			}
 
-			return async (...args: unknown[]) => {
+			return async (...args: Array<unknown>) => {
 				const response: unknown = await Reflect.apply(target.run, target, args);
 				const inputs = args[1];
 				const initialResponseShape = responseShape(response);

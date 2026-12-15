@@ -35,7 +35,10 @@ Respond in valid JSON only, no markdown fencing:
  * which returns a union across all model output types.
  */
 interface AiTextGeneration {
-	run(model: string, input: Record<string, unknown>): Promise<unknown>;
+	run(
+		model: string,
+		input: { messages: Array<{ role: string; content: string }> },
+	): ReturnType<Ai["run"]>;
 }
 
 const DEFAULT_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -53,7 +56,7 @@ export async function enrichProduct(
 	model: string = DEFAULT_AI_MODEL,
 ): Promise<EnrichedProduct> {
 	const specsText = Object.entries(product.specs)
-		.map(([key, value]) => `${key.replace(/_/g, " ")}: ${value}`)
+		.map(([key, value]) => `${key.replaceAll("_", " ")}: ${value}`)
 		.join("\n");
 
 	const productContext = `Product: ${product.name}
@@ -66,32 +69,58 @@ Raw Specifications:
 ${specsText}`;
 
 	try {
-		const result = (await ai.run(model, {
+		const result: unknown = await ai.run(model, {
 			messages: [
 				{ role: "system", content: buildEnrichmentPrompt(vertical) },
 				{ role: "user", content: productContext },
 			],
-		})) as { response?: string };
+		});
 
-		const responseText = result.response ?? "";
+		if (
+			!result ||
+			typeof result !== "object" ||
+			!("response" in result) ||
+			typeof result.response !== "string"
+		) {
+			return fallbackEnrichment(product);
+		}
+		const responseText = result.response;
 		const jsonMatch = responseText.match(/\{[\s\S]*\}/);
 		if (!jsonMatch) {
 			return fallbackEnrichment(product);
 		}
 
-		const parsed = JSON.parse(jsonMatch[0]);
+		const parsed: unknown = JSON.parse(jsonMatch[0]);
+		if (!parsed || typeof parsed !== "object") {
+			return fallbackEnrichment(product);
+		}
 
 		return {
 			...product,
 			agentSummary:
-				parsed.agentSummary ?? fallbackEnrichment(product).agentSummary,
-			useCaseTags: Array.isArray(parsed.useCaseTags) ? parsed.useCaseTags : [],
-			highlights: Array.isArray(parsed.highlights) ? parsed.highlights : [],
-			bestFor: parsed.bestFor ?? "",
+				"agentSummary" in parsed && typeof parsed.agentSummary === "string"
+					? parsed.agentSummary
+					: fallbackEnrichment(product).agentSummary,
+			useCaseTags:
+				"useCaseTags" in parsed && Array.isArray(parsed.useCaseTags)
+					? parsed.useCaseTags.filter(
+							(tag): tag is string => typeof tag === "string",
+						)
+					: [],
+			highlights:
+				"highlights" in parsed && Array.isArray(parsed.highlights)
+					? parsed.highlights.filter(
+							(tag): tag is string => typeof tag === "string",
+						)
+					: [],
+			bestFor:
+				"bestFor" in parsed && typeof parsed.bestFor === "string"
+					? parsed.bestFor
+					: "",
 		};
-	} catch (err) {
+	} catch (error) {
 		console.error(
-			`Enrichment failed for ${product.slug}: ${err}. Using fallback.`,
+			`Enrichment failed for ${product.slug}: ${error}. Using fallback.`,
 		);
 		return fallbackEnrichment(product);
 	}
@@ -103,15 +132,15 @@ ${specsText}`;
  * @param model - Workers AI model ID. Override via the AI_MODEL env var.
  */
 export async function enrichCatalog(
-	products: RawProduct[],
+	products: Array<RawProduct>,
 	ai: AiTextGeneration,
 	vertical = "general retail",
 	model: string = DEFAULT_AI_MODEL,
-): Promise<EnrichedProduct[]> {
+): Promise<Array<EnrichedProduct>> {
 	// Batch in groups of 5 to stay within Workers AI concurrent request limits.
 	// Each batch runs in parallel; batches run sequentially.
 	const BATCH_SIZE = 5;
-	const results: EnrichedProduct[] = [];
+	const results: Array<EnrichedProduct> = [];
 
 	for (let i = 0; i < products.length; i += BATCH_SIZE) {
 		const batch = products.slice(i, i + BATCH_SIZE);

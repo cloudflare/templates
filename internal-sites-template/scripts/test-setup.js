@@ -7,9 +7,9 @@ const { provision } = require("./setup.js");
 
 const PROJECT_ROOT = path.join(__dirname, "..");
 
-test("the ordinary build is a local-only type check", () => {
+void test("the ordinary build is a local-only type check", () => {
 	const packageJson = JSON.parse(
-		fs.readFileSync(path.join(PROJECT_ROOT, "package.json"), "utf-8"),
+		fs.readFileSync(path.join(PROJECT_ROOT, "package.json"), "utf8"),
 	);
 
 	assert.equal(packageJson.scripts.build, "tsc");
@@ -33,9 +33,9 @@ test("the ordinary build is a local-only type check", () => {
 	);
 });
 
-test("deploy provisions before invoking Wrangler deploy", () => {
+void test("deploy provisions before invoking Wrangler deploy", () => {
 	const packageJson = JSON.parse(
-		fs.readFileSync(path.join(PROJECT_ROOT, "package.json"), "utf-8"),
+		fs.readFileSync(path.join(PROJECT_ROOT, "package.json"), "utf8"),
 	);
 
 	assert.equal(
@@ -44,7 +44,7 @@ test("deploy provisions before invoking Wrangler deploy", () => {
 	);
 });
 
-test("explicit setup propagates provisioning failures", () => {
+void test("explicit setup propagates provisioning failures", () => {
 	let calls = 0;
 	const provisioningFailure = Object.assign(new Error("Wrangler failed"), {
 		stderr: "Authentication error",

@@ -1,3 +1,4 @@
+import workersLint from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -17,7 +18,10 @@ export default defineConfig({
 		],
 	},
 	lint: {
+		extends: [workersLint],
+		env: workersLint.env,
 		ignorePatterns: [
+			...workersLint.ignorePatterns,
 			"worker-configuration.d.ts",
 			"env.d.ts",
 			".react-router/**",

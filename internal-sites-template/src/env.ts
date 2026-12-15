@@ -37,7 +37,7 @@ export interface Env {
 interface Dispatcher {
 	get(
 		scriptName: string,
-		args?: Record<string, unknown>,
+		args?: object,
 		options?: {
 			limits?: { cpuMs?: number; memory?: number };
 			outbound?: string;

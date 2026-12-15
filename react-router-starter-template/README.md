@@ -115,7 +115,8 @@ This starter uses [Vite+](https://viteplus.dev). Use Node.js 22.18 or later in
 Node.js 22, Node.js 24.11 or later in Node.js 24, or Node.js 26 or later. Install
 the dependencies with `npm install`. A global `vp` installation is optional.
 
-- `npm run check:toolchain` checks formatting and lint rules.
+- `npm run check:toolchain` checks formatting and runs the
+  [Cloudflare Workers lint rules](https://github.com/cloudflare/oxlint-config#vite).
 - `npm run format` formats the project.
 - `npm run check` runs formatting, lint rules, and the project's other checks.
 

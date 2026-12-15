@@ -24,13 +24,13 @@ type SafetyCategoryCode = keyof typeof SAFETY_CATEGORIES;
 
 export type GuardrailResult =
 	| { safe: true }
-	| { safe: false; message: string; categories: SafetyCategoryCode[] };
+	| { safe: false; message: string; categories: Array<SafetyCategoryCode> };
 
 interface GuardrailAI {
 	run(
 		model: typeof MODEL,
 		inputs: {
-			messages: { role: "user"; content: string }[];
+			messages: Array<{ role: "user"; content: string }>;
 			max_tokens: number;
 			temperature: number;
 		},
@@ -48,22 +48,27 @@ const LlamaGuardResponseSchema = z.object({
 	]),
 });
 
-function decodeLlamaGuardBody(body: string): unknown {
+function decodeLlamaGuardBody(body: string) {
 	const trimmed = body.trim();
-	if (!trimmed) throw new Error("Empty response from LlamaGuard");
+	if (!trimmed) {
+		throw new Error("Empty response from LlamaGuard");
+	}
 
 	try {
 		const decoded: unknown = JSON.parse(trimmed);
-		return typeof decoded === "string" ? { response: decoded } : decoded;
+		return LlamaGuardResponseSchema.safeParse(
+			typeof decoded === "string" ? { response: decoded } : decoded,
+		);
 	} catch {
-		return { response: trimmed };
+		return LlamaGuardResponseSchema.safeParse({ response: trimmed });
 	}
 }
 
-function blockedResult(categories: readonly string[]): GuardrailResult {
-	const known = categories
-		.map((code) => code.trim().toUpperCase())
-		.filter((code): code is SafetyCategoryCode => code in SAFETY_CATEGORIES);
+function blockedResult(categories: ReadonlyArray<string>): GuardrailResult {
+	const codes = categories.map((code) => code.trim().toUpperCase());
+	const known = codes.filter(
+		(code): code is SafetyCategoryCode => code in SAFETY_CATEGORIES,
+	);
 	const labels = known.map((code) => SAFETY_CATEGORIES[code]);
 	return {
 		safe: false,
@@ -77,8 +82,12 @@ function blockedResult(categories: readonly string[]): GuardrailResult {
 
 function parseLlamaGuardOutput(text: string): GuardrailResult {
 	const trimmed = text.trim();
-	if (!trimmed) throw new Error("Empty response from LlamaGuard");
-	if (trimmed.toLowerCase() === "safe") return { safe: true };
+	if (!trimmed) {
+		throw new Error("Empty response from LlamaGuard");
+	}
+	if (trimmed.toLowerCase() === "safe") {
+		return { safe: true };
+	}
 
 	const lines = trimmed.split("\n");
 	if (lines[0]?.toLowerCase() !== "unsafe") {
@@ -114,15 +123,18 @@ export async function checkPrompt(
 			);
 		}
 
-		const raw = decodeLlamaGuardBody(await rawResponse.text());
-		const parsed = LlamaGuardResponseSchema.safeParse(raw);
+		const parsed = decodeLlamaGuardBody(await rawResponse.text());
 		if (!parsed.success) {
 			throw new Error("Invalid response from LlamaGuard");
 		}
 		callerSignal?.throwIfAborted();
 		const verdict = parsed.data.response;
-		if (typeof verdict === "string") return parseLlamaGuardOutput(verdict);
-		if (verdict.safe === true) return { safe: true };
+		if (typeof verdict === "string") {
+			return parseLlamaGuardOutput(verdict);
+		}
+		if (verdict.safe === true) {
+			return { safe: true };
+		}
 		return blockedResult(verdict.categories ?? []);
 	} catch (error) {
 		callerSignal?.throwIfAborted();

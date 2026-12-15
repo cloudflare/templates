@@ -15,14 +15,14 @@ function BookDetail({ bookData }) {
 
 	const handleNavigate = (value) => {
 		if (value === null) {
-			navigate("/");
+			void navigate("/");
 		} else if (value !== "book") {
-			navigate(`/genre/${encodeURIComponent(value)}`);
+			void navigate(`/genre/${encodeURIComponent(value)}`);
 		}
 	};
 
 	const handleRelatedBookClick = (bookId) => {
-		navigate(`/book/${bookId}`);
+		void navigate(`/book/${bookId}`);
 	};
 
 	return (
@@ -50,7 +50,7 @@ function BookDetail({ bookData }) {
 									<span
 										className="inline-block border border-blue-800 text-blue-800 text-sm px-3 py-1 rounded-full font-sans cursor-pointer"
 										onClick={() =>
-											navigate(`/genre/${encodeURIComponent(book.genre)}`)
+											void navigate(`/genre/${encodeURIComponent(book.genre)}`)
 										}
 									>
 										{book.genre}

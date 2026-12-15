@@ -11,9 +11,8 @@ function setup() {
 		}),
 	);
 	const assets = vi.fn().mockResolvedValue(new Response("frontend"));
-	const env: Env = { AI: { run } as unknown as Ai, ASSETS: { fetch: assets } };
-	const fetch = (request: Request) =>
-		worker.fetch(request, env, {} as ExecutionContext);
+	const env: Env = { AI: { run }, ASSETS: { fetch: assets } };
+	const fetch = (request: Request) => worker.fetch(request, env);
 	return { run, assets, fetch };
 }
 
@@ -49,7 +48,6 @@ describe("chat routes", () => {
 					messages: [{ role: "user", content: "Hello" }],
 				}),
 			}),
-			{},
 		);
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toBe(
@@ -76,7 +74,6 @@ describe("chat routes", () => {
 				method: "POST",
 				body: JSON.stringify({ messages: [] }),
 			}),
-			{},
 		);
 		expect(response.status).toBe(500);
 		expect(await response.json()).toEqual({

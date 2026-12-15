@@ -15,6 +15,14 @@ import {
 import { fetchMock } from "./fetch-mock";
 import app, { resetDbInitialized } from "../src/index";
 
+declare global {
+	namespace Cloudflare {
+		interface Env {
+			DB: D1Database;
+		}
+	}
+}
+
 // ── Test helpers ─────────────────────────────────────────────────────────────
 
 /**
@@ -23,13 +31,15 @@ import app, { resetDbInitialized } from "../src/index";
  * has authenticated a request.
  */
 function createAccessContext(
-	identity: Record<string, unknown> = { email: "employee@company.com" },
+	identity: object = { email: "employee@company.com" },
 ) {
 	const ctx = createExecutionContext();
-	(ctx as Record<string, unknown>).access = {
-		aud: "test-aud-tag-1234567890",
-		getIdentity: async () => identity,
-	};
+	Object.assign(ctx, {
+		access: {
+			aud: "test-aud-tag-1234567890",
+			getIdentity: async () => identity,
+		},
+	});
 	return ctx;
 }
 
@@ -303,7 +313,7 @@ describe("Internal Sites Platform", () => {
 		await waitOnExecutionContext(ctx);
 
 		expect(response.status).toBe(400);
-		const data = (await response.json()) as { error: string };
+		const data = await response.json<{ error: string }>();
 		expect(data.error).toContain("folder or ZIP");
 	});
 
@@ -320,7 +330,7 @@ describe("Internal Sites Platform", () => {
 		await waitOnExecutionContext(ctx);
 
 		expect(response.status).toBe(502);
-		const data = (await response.json()) as { error: string };
+		const data = await response.json<{ error: string }>();
 		expect(data.error).not.toContain("raw Cloudflare failure");
 		expect(data.error).not.toContain("test-api-token");
 
@@ -355,7 +365,7 @@ describe("Internal Sites Platform", () => {
 
 				return baseDb.prepare(query);
 			},
-			batch(statements: D1PreparedStatement[]) {
+			batch(statements: Array<D1PreparedStatement>) {
 				return baseDb.batch(statements);
 			},
 		} as D1Database;
@@ -382,7 +392,7 @@ describe("Internal Sites Platform", () => {
 			},
 		]);
 
-		const data = (await response.json()) as { error: string };
+		const data = await response.json<{ error: string }>();
 		expect(data.error).not.toContain("raw Cloudflare failure");
 		expect(data.error).not.toContain("private cleanup failure details");
 	});
@@ -451,7 +461,7 @@ describe("Internal Sites Platform", () => {
 		await waitOnExecutionContext(ctx);
 
 		expect(response.status).toBe(500);
-		const data = (await response.json()) as { error: string };
+		const data = await response.json<{ error: string }>();
 		expect(data.error).toContain("internal error");
 		expect(data.error).not.toContain("private D1 failure details");
 	});
@@ -463,7 +473,7 @@ describe("Internal Sites Platform", () => {
 		await waitOnExecutionContext(ctx);
 
 		expect(response.status).toBe(404);
-		const data = (await response.json()) as { error: string };
+		const data = await response.json<{ error: string }>();
 		expect(data.error).toBe("Site not found");
 	});
 
@@ -660,7 +670,7 @@ describe("Internal Sites Platform", () => {
 		// The </script> sequence must not appear unescaped in the inline script
 		expect(body).not.toContain("</script><script>alert(1)</script>");
 		// The value should be safely serialized with \u003c
-		expect(body).toContain("\\u003c/script>");
+		expect(body).toContain(String.raw`\u003c/script>`);
 	});
 
 	// ── Subdomain isolation ──────────────────────────────────────────────

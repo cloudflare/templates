@@ -69,7 +69,9 @@ function isAuthorized(c: {
 	req: { header: (k: string) => string | undefined };
 }): boolean {
 	const configured = c.env.ADMIN_TOKEN;
-	if (!configured) return false;
+	if (!configured) {
+		return false;
+	}
 	const header = c.req.header("authorization") ?? "";
 	const token = header.replace(/^Bearer\s+/i, "");
 	return token.length > 0 && token === configured;
@@ -90,8 +92,8 @@ app.use("/index.json", cors());
 app.use("/jsonld", cors());
 // NB: Hono's "*" wildcard does not match a literal ".md"/".jsonld" suffix, so
 // the per-page surfaces need the same regex matcher their routes use.
-app.use("/:file{.+\\.md}", cors());
-app.use("/:file{.+\\.jsonld}", cors());
+app.use(String.raw`/:file{.+\.md}`, cors());
+app.use(String.raw`/:file{.+\.jsonld}`, cors());
 
 // ---------------------------------------------------------------------------
 // Machine-readable surfaces
@@ -149,12 +151,14 @@ app.get("/jsonld", async (c) => {
 });
 
 // Per-page Markdown: /:slug.md
-app.get("/:file{.+\\.md}", async (c) => {
-	const slug = c.req.param("file").replace(/\.md$/, "");
+app.get(String.raw`/:file{.+\.md}`, async (c) => {
+	const slug = (c.req.param("file") ?? "").replace(/\.md$/, "");
 	const site = siteConfig(c.env, originOf(c.req.url));
 	const resources = await getResources(c.env);
 	const resource = resources.find((r) => r.slug === slug);
-	if (!resource) return c.notFound();
+	if (!resource) {
+		return c.notFound();
+	}
 	return c.text(renderResourceMd({ resource, site }), 200, {
 		"Content-Type": "text/markdown; charset=utf-8",
 		...contentSignal(c),
@@ -162,12 +166,14 @@ app.get("/:file{.+\\.md}", async (c) => {
 });
 
 // Per-page JSON-LD: /:slug.jsonld
-app.get("/:file{.+\\.jsonld}", async (c) => {
-	const slug = c.req.param("file").replace(/\.jsonld$/, "");
+app.get(String.raw`/:file{.+\.jsonld}`, async (c) => {
+	const slug = (c.req.param("file") ?? "").replace(/\.jsonld$/, "");
 	const site = siteConfig(c.env, originOf(c.req.url));
 	const resources = await getResources(c.env);
 	const resource = resources.find((r) => r.slug === slug);
-	if (!resource) return c.notFound();
+	if (!resource) {
+		return c.notFound();
+	}
 	return c.json(renderResourceJsonLd({ resource, site }), 200, {
 		"Content-Type": "application/ld+json; charset=utf-8",
 		...contentSignal(c),
@@ -211,7 +217,9 @@ app.get("/api/resources", async (c) => {
 app.get("/api/resources/:slug", async (c) => {
 	const resources = await getResources(c.env);
 	const resource = resources.find((r) => r.slug === c.req.param("slug"));
-	if (!resource) return c.json({ error: "Not found" }, 404);
+	if (!resource) {
+		return c.json({ error: "Not found" }, 404);
+	}
 	return c.json(resource);
 });
 
@@ -260,14 +268,14 @@ app.post("/api/resources", async (c) => {
 	try {
 		const enriched = await upsertResource(c.env, raw, MAX_RESOURCES);
 		return c.json(enriched, 201);
-	} catch (err) {
-		if ((err as Error).message === "RESOURCE_LIMIT") {
+	} catch (error) {
+		if (error instanceof Error && error.message === "RESOURCE_LIMIT") {
 			return c.json(
 				{ error: `Resource limit reached (max ${MAX_RESOURCES}).` },
 				409,
 			);
 		}
-		throw err;
+		throw error;
 	}
 });
 
@@ -287,7 +295,9 @@ app.post("/api/refresh", async (c) => {
 // ---------------------------------------------------------------------------
 
 app.get("/.well-known/web-bot-auth/directory", (c) => {
-	if (c.env.ENABLE_WEB_BOT_AUTH !== "true") return c.notFound();
+	if (c.env.ENABLE_WEB_BOT_AUTH !== "true") {
+		return c.notFound();
+	}
 	return c.json(directoryDocument(SAMPLE_AGENT_KEYS));
 });
 

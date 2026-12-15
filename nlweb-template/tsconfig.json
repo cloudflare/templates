@@ -13,6 +13,12 @@
 		"module": "es2022",
 		/* Specify how TypeScript looks up a file from a given module specifier. */
 		"moduleResolution": "Bundler",
+		// Use one McpServer class when pnpm resolves different Zod peers for Agents.
+		"paths": {
+			"@modelcontextprotocol/sdk/*": [
+				"./node_modules/@modelcontextprotocol/sdk/dist/esm/*"
+			]
+		},
 		/* Specify type package names to be included without being referenced in a source file. */
 		"types": ["./worker-configuration.d.ts"],
 		/* Enable importing .json files */

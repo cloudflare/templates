@@ -1,3 +1,4 @@
+import workersLint from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -17,7 +18,20 @@ export default defineConfig({
 		],
 	},
 	lint: {
+		extends: [workersLint],
+		env: workersLint.env,
+		overrides: [
+			{
+				// These fixtures implement only the binding methods exercised by the tests.
+				files: ["test/index.test.ts"],
+				rules: {
+					"typescript/no-unsafe-type-assertion": "off",
+					"quality/no-chained-type-assertions": "off",
+				},
+			},
+		],
 		ignorePatterns: [
+			...workersLint.ignorePatterns,
 			"worker-configuration.d.ts",
 			"env.d.ts",
 			".react-router/**",

@@ -76,12 +76,11 @@ describe("output guardrail", () => {
 	it("emits one trusted fallback and suppresses later sentences", async () => {
 		const state = { blocked: false, fallbackUsed: false };
 		const signal = new AbortController().signal;
-		const check = async () =>
-			({
-				safe: false,
-				message: "Blocked.",
-				categories: ["S1"],
-			}) as const;
+		const check = vi.fn(async () => ({
+			safe: false as const,
+			message: "Blocked.",
+			categories: ["S1" as const],
+		}));
 
 		const first = await guardVoiceOutput("first", state, signal, check);
 		const second = await guardVoiceOutput("second", state, signal, check);

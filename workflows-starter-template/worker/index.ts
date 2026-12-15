@@ -72,10 +72,10 @@ export default {
 			}
 
 			try {
-				const body = (await request.json()) as {
+				const body = await request.json<{
 					approved: boolean;
 					comment?: string;
-				};
+				}>();
 				const instance = await env.MY_WORKFLOW.get(instanceId);
 
 				await instance.sendEvent({
@@ -112,7 +112,7 @@ export default {
 			try {
 				const doId = env.WORKFLOW_STATUS.idFromName(instanceId);
 				const stub = env.WORKFLOW_STATUS.get(doId);
-				return stub.fetch(request);
+				return await stub.fetch(request);
 			} catch {
 				return new Response("Failed to establish WebSocket connection", {
 					status: 500,

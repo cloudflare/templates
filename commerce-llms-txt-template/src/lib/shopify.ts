@@ -29,15 +29,15 @@ interface ShopifyProduct {
 	body_html: string;
 	vendor: string;
 	product_type: string;
-	tags: string[];
-	variants: ShopifyVariant[];
-	options: Array<{ name: string; position: number; values: string[] }>;
+	tags: Array<string>;
+	variants: Array<ShopifyVariant>;
+	options: Array<{ name: string; position: number; values: Array<string> }>;
 	published_at: string;
 	updated_at: string;
 }
 
 interface ShopifyProductsResponse {
-	products: ShopifyProduct[];
+	products: Array<ShopifyProduct>;
 }
 
 /**
@@ -45,14 +45,14 @@ interface ShopifyProductsResponse {
  */
 function stripHtml(html: string): string {
 	return html
-		.replace(/<[^>]*>/g, "")
-		.replace(/&amp;/g, "&")
-		.replace(/&lt;/g, "<")
-		.replace(/&gt;/g, ">")
-		.replace(/&quot;/g, '"')
-		.replace(/&#39;/g, "'")
-		.replace(/&nbsp;/g, " ")
-		.replace(/\s+/g, " ")
+		.replaceAll(/<[^>]*>/g, "")
+		.replaceAll("&amp;", "&")
+		.replaceAll("&lt;", "<")
+		.replaceAll("&gt;", ">")
+		.replaceAll("&quot;", '"')
+		.replaceAll("&#39;", "'")
+		.replaceAll("&nbsp;", " ")
+		.replaceAll(/\s+/g, " ")
 		.trim();
 }
 
@@ -88,7 +88,7 @@ function extractSpecs(
 	for (const sentence of sentences) {
 		const colonMatch = sentence.match(/^([^:]{2,30}):\s*(.+)/);
 		if (colonMatch) {
-			const key = colonMatch[1].trim().toLowerCase().replace(/\s+/g, "_");
+			const key = colonMatch[1].trim().toLowerCase().replaceAll(/\s+/g, "_");
 			const value = colonMatch[2].trim();
 			if (key && value && value.length < 200) {
 				specs[key] = value;
@@ -123,7 +123,7 @@ function extractSpecs(
  */
 function mapShopifyProduct(product: ShopifyProduct): RawProduct {
 	const description = stripHtml(product.body_html || "");
-	const prices = product.variants.map((v) => parseFloat(v.price));
+	const prices = product.variants.map((v) => Number.parseFloat(v.price));
 	const lowestPrice = Math.min(...prices);
 	const anyAvailable = product.variants.some((v) => v.available);
 	const availableCount = product.variants.filter((v) => v.available).length;
@@ -158,7 +158,7 @@ function mapShopifyProduct(product: ShopifyProduct): RawProduct {
 export async function fetchShopifyCatalog(
 	storeDomain: string,
 	storePassword?: string,
-): Promise<RawProduct[]> {
+): Promise<Array<RawProduct>> {
 	const baseUrl = `https://${storeDomain}`;
 	const headers: Record<string, string> = {};
 
@@ -177,15 +177,14 @@ export async function fetchShopifyCatalog(
 		// Workers' Headers supports getAll(); standard Headers does not,
 		// so we fall back to get() for compatibility.
 		const respHeaders = passwordResponse.headers as Headers & {
-			getAll?: (name: string) => string[];
+			getAll?: (name: string) => Array<string>;
 		};
-		const setCookies: string[] = respHeaders.getAll
+		const setCookies: Array<string> = respHeaders.getAll
 			? respHeaders.getAll("set-cookie")
 			: [respHeaders.get("set-cookie") || ""];
 
 		const cookies = setCookies
-			.filter(Boolean)
-			.map((c: string) => c.split(";")[0])
+			.flatMap((cookie) => (cookie ? [cookie.split(";")[0]] : []))
 			.join("; ");
 
 		if (cookies) {
@@ -195,7 +194,7 @@ export async function fetchShopifyCatalog(
 
 	// Shopify's public /products.json endpoint returns up to 250 products per page.
 	// We paginate to fetch the entire catalog.
-	const allProducts: ShopifyProduct[] = [];
+	const allProducts: Array<ShopifyProduct> = [];
 	let page = 1;
 	const MAX_PAGES = 20; // Safety limit: 20 pages × 250 = 5,000 products max
 
@@ -211,7 +210,7 @@ export async function fetchShopifyCatalog(
 			);
 		}
 
-		const data = (await response.json()) as ShopifyProductsResponse;
+		const data = await response.json<ShopifyProductsResponse>();
 
 		if (data.products.length === 0) {
 			break; // No more products

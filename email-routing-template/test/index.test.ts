@@ -2,7 +2,11 @@ import { SELF } from "cloudflare:test";
 import { describe, expect, it, vi } from "vite-plus/test";
 import worker, { handleEmail } from "../src/index";
 
-type TestEnv = Omit<Env, "ALLOWED_SENDERS" | "FORWARD_TO" | "ROUTE_ADDRESS"> & {
+type TestEnv = Omit<
+	Env,
+	"ASSETS" | "ALLOWED_SENDERS" | "FORWARD_TO" | "ROUTE_ADDRESS"
+> & {
+	ASSETS: Pick<Fetcher, "fetch">;
 	ALLOWED_SENDERS: string;
 	FORWARD_TO: string;
 	ROUTE_ADDRESS: string;
@@ -34,14 +38,14 @@ function createEnv(overrides: Partial<TestEnv> = {}): Env {
 	} as TestEnv as Env;
 }
 
-function htmlAssets(html: string): Fetcher {
+function htmlAssets(html: string): Pick<Fetcher, "fetch"> {
 	return {
 		fetch: vi.fn(() =>
 			Promise.resolve(
 				new Response(html, { headers: { "Content-Type": "text/html" } }),
 			),
 		),
-	} as unknown as Fetcher;
+	};
 }
 
 describe("Email Routing Worker", () => {

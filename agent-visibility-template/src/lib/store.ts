@@ -31,19 +31,22 @@ function ttlSeconds(env: Env): number {
 const DEGRADED_TTL = 60;
 
 /** True when any resource fell back to deterministic enrichment. */
-function isDegraded(resources: Resource[]): boolean {
+function isDegraded(resources: Array<Resource>): boolean {
 	return resources.some((r) => r.model.endsWith("(fallback)"));
 }
 
-function cacheTtl(env: Env, resources: Resource[]): number {
+function cacheTtl(env: Env, resources: Array<Resource>): number {
 	return isDegraded(resources) ? DEGRADED_TTL : ttlSeconds(env);
 }
 
 /** Raw resources the site owner has configured (defaults to the samples). */
-async function getRawResources(env: Env): Promise<RawResource[]> {
-	const stored = await env.VISIBILITY_CACHE.get(RAW_KEY, "json");
+async function getRawResources(env: Env): Promise<Array<RawResource>> {
+	const stored = await env.VISIBILITY_CACHE.get<Array<RawResource>>(
+		RAW_KEY,
+		"json",
+	);
 	if (Array.isArray(stored) && stored.length) {
-		return stored as RawResource[];
+		return stored;
 	}
 	return SAMPLE_RESOURCES;
 }
@@ -51,10 +54,13 @@ async function getRawResources(env: Env): Promise<RawResource[]> {
 /**
  * Get the enriched resource store, enriching + caching on a cold cache.
  */
-export async function getResources(env: Env): Promise<Resource[]> {
-	const cached = await env.VISIBILITY_CACHE.get(ENRICHED_KEY, "json");
+export async function getResources(env: Env): Promise<Array<Resource>> {
+	const cached = await env.VISIBILITY_CACHE.get<Array<Resource>>(
+		ENRICHED_KEY,
+		"json",
+	);
 	if (Array.isArray(cached) && cached.length) {
-		return cached as Resource[];
+		return cached;
 	}
 
 	const raws = await getRawResources(env);
@@ -91,10 +97,13 @@ export async function upsertResource(
 	// Reuse the warm enriched cache if present; only fall back to enriching the
 	// other resources when the cache is cold (avoids re-enriching everything,
 	// and avoids enriching `raw` twice).
-	const cached = await env.VISIBILITY_CACHE.get(ENRICHED_KEY, "json");
-	let others: Resource[];
+	const cached = await env.VISIBILITY_CACHE.get<Array<Resource>>(
+		ENRICHED_KEY,
+		"json",
+	);
+	let others: Array<Resource>;
 	if (Array.isArray(cached) && cached.length) {
-		others = (cached as Resource[]).filter((r) => r.slug !== raw.slug);
+		others = cached.filter((r) => r.slug !== raw.slug);
 	} else {
 		const otherRaws = nextRaws.filter((r) => r.slug !== raw.slug);
 		others = await enrichAll(env.AI, env.AI_MODEL, otherRaws);

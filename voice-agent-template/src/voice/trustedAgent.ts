@@ -25,7 +25,7 @@ export function buildVoiceGreeting(): string {
 }
 
 export function buildVoiceSystemPrompt(
-	additionalRules: readonly string[] = [],
+	additionalRules: ReadonlyArray<string> = [],
 ): string {
 	return [
 		"IDENTITY AND SCOPE:",

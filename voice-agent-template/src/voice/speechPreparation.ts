@@ -7,12 +7,12 @@ const DOUBLE_QUOTE_PATTERN = /["\u201c\u201d]/g;
 
 export function prepareTextForSpeech(text: string): string {
 	return text
-		.replace(DOUBLE_QUOTE_PATTERN, "")
-		.replace(WRITTEN_PAUSE_PATTERN, "...")
-		.replace(/\s+([,.!?])/g, "$1")
-		.replace(ELLIPSIS_SPACING_PATTERN, "... ")
-		.replace(REPEATED_ELLIPSES_PATTERN, "... ")
-		.replace(
+		.replaceAll(DOUBLE_QUOTE_PATTERN, "")
+		.replaceAll(WRITTEN_PAUSE_PATTERN, "...")
+		.replaceAll(/\s+([,.!?])/g, "$1")
+		.replaceAll(ELLIPSIS_SPACING_PATTERN, "... ")
+		.replaceAll(REPEATED_ELLIPSES_PATTERN, "... ")
+		.replaceAll(
 			ACRONYM_PATTERN,
 			(_match: string, acronym: string, plural: string | undefined): string => {
 				const spokenLetters =
@@ -22,6 +22,6 @@ export function prepareTextForSpeech(text: string): string {
 				return plural ? `${spokenLetters}'s` : spokenLetters;
 			},
 		)
-		.replace(/\s+/g, " ")
+		.replaceAll(/\s+/g, " ")
 		.trim();
 }

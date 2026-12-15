@@ -7,7 +7,7 @@ import { WORKFLOW_STEPS } from "./types";
 
 function App() {
 	const [instanceId, setInstanceId] = useState<string | null>(null);
-	const [isStarting, setIsStarting] = useState(false);
+	const [isSubmitting, setIsSubmitting] = useState(false);
 	const workflowState = useWorkflowWebSocket(instanceId);
 
 	useEffect(() => {
@@ -19,17 +19,15 @@ function App() {
 		}
 	}, [workflowState.workflowStatus]);
 
-	useEffect(() => {
-		if (
-			workflowState.workflowStatus === "running" &&
-			workflowState.currentStep
-		) {
-			setIsStarting(false);
-		}
-	}, [workflowState.workflowStatus, workflowState.currentStep]);
+	const isStarting =
+		isSubmitting ||
+		(instanceId !== null &&
+			!workflowState.currentStep &&
+			workflowState.workflowStatus !== "completed" &&
+			workflowState.workflowStatus !== "error");
 
 	const handleStartWorkflow = async () => {
-		setIsStarting(true);
+		setIsSubmitting(true);
 
 		try {
 			const response = await fetch("/api/workflow/start", {
@@ -40,11 +38,20 @@ function App() {
 				throw new Error("Failed to start workflow");
 			}
 
-			const data = await response.json();
+			const data: unknown = await response.json();
+			if (
+				!data ||
+				typeof data !== "object" ||
+				!("instanceId" in data) ||
+				typeof data.instanceId !== "string"
+			) {
+				throw new Error("Missing workflow ID");
+			}
 			setInstanceId(data.instanceId);
 		} catch {
 			alert("Failed to start workflow. Please try again.");
-			setIsStarting(false);
+		} finally {
+			setIsSubmitting(false);
 		}
 	};
 
@@ -98,7 +105,9 @@ function App() {
 					<CodeDisplay
 						currentStep={workflowState.currentStep}
 						workflowStatus={workflowState.workflowStatus}
-						onStartWorkflow={handleStartWorkflow}
+						onStartWorkflow={() => {
+							void handleStartWorkflow();
+						}}
 						isStarting={isStarting}
 					/>
 				</div>
@@ -111,7 +120,9 @@ function App() {
 						currentStep={workflowState.currentStep}
 						instanceId={instanceId}
 						workflowStatus={workflowState.workflowStatus}
-						onStartWorkflow={handleStartWorkflow}
+						onStartWorkflow={() => {
+							void handleStartWorkflow();
+						}}
 						isStarting={isStarting}
 					/>
 				</div>

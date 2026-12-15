@@ -1,3 +1,4 @@
+import workersLint from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -17,7 +18,17 @@ export default defineConfig({
 		],
 	},
 	lint: {
+		extends: [workersLint],
+		env: workersLint.env,
+		overrides: [
+			{
+				// These server modules send events to Workers Logs.
+				files: ["src/api.ts", "src/index.ts", "src/slack.ts"],
+				rules: { "no-console": ["error", { allow: ["log", "warn", "error"] }] },
+			},
+		],
 		ignorePatterns: [
+			...workersLint.ignorePatterns,
 			"worker-configuration.d.ts",
 			"env.d.ts",
 			".react-router/**",

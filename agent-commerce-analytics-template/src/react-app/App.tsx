@@ -38,7 +38,7 @@ interface ProductAnalytics {
 	successfulCheckouts: number;
 	conversionRate: number;
 	estimatedRevenue: number;
-	viewedNotPurchased: string[];
+	viewedNotPurchased: Array<string>;
 }
 
 interface FunnelMetrics {
@@ -94,7 +94,7 @@ interface AgentJourney {
 	agentName: string | null;
 	network: string | null;
 	verified: boolean;
-	steps: JourneyStep[];
+	steps: Array<JourneyStep>;
 	journeySummary: string;
 	sessionDurationMinutes: number;
 	isReturnVisitor: boolean;
@@ -114,19 +114,43 @@ interface Summary {
 	merchantName: string;
 	totalEvents: number;
 	uniqueAgents: number;
-	agentBreakdown: AgentProfile[];
-	topProducts: ProductAnalytics[];
+	agentBreakdown: Array<AgentProfile>;
+	topProducts: Array<ProductAnalytics>;
 	funnel: FunnelMetrics;
 	revenue: RevenueMetrics;
 	security: SecurityMetrics;
-	agentJourneys: AgentJourney[];
-	insights: Insight[];
+	agentJourneys: Array<AgentJourney>;
+	insights: Array<Insight>;
 }
 
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
 
+function isSummary(value: unknown): value is Summary {
+	return (
+		!!value &&
+		typeof value === "object" &&
+		"merchantName" in value &&
+		typeof value.merchantName === "string" &&
+		"totalEvents" in value &&
+		typeof value.totalEvents === "number" &&
+		"agentBreakdown" in value &&
+		Array.isArray(value.agentBreakdown) &&
+		"topProducts" in value &&
+		Array.isArray(value.topProducts) &&
+		"agentJourneys" in value &&
+		Array.isArray(value.agentJourneys) &&
+		"insights" in value &&
+		Array.isArray(value.insights) &&
+		"revenue" in value &&
+		!!value.revenue &&
+		"funnel" in value &&
+		!!value.funnel &&
+		"security" in value &&
+		!!value.security
+	);
+}
 function App() {
 	const [summary, setSummary] = useState<Summary | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -142,16 +166,24 @@ function App() {
 				if (!res.ok) {
 					throw new Error(`API error: ${res.status}`);
 				}
-				const json = (await res.json()) as Summary;
-				if (!cancelled) setSummary(json);
-			} catch (err) {
-				if (!cancelled)
-					setError(err instanceof Error ? err.message : "Unknown error");
+				const json: unknown = await res.json();
+				if (!isSummary(json)) {
+					throw new Error("Invalid dashboard response");
+				}
+				if (!cancelled) {
+					setSummary(json);
+				}
+			} catch (error_) {
+				if (!cancelled) {
+					setError(error_ instanceof Error ? error_.message : "Unknown error");
+				}
 			} finally {
-				if (!cancelled) setLoading(false);
+				if (!cancelled) {
+					setLoading(false);
+				}
 			}
 		}
-		load();
+		void load();
 		return () => {
 			cancelled = true;
 		};
@@ -414,7 +446,7 @@ function Funnel({ funnel }: { funnel: FunnelMetrics }) {
 	);
 }
 
-function AgentTable({ agents }: { agents: AgentProfile[] }) {
+function AgentTable({ agents }: { agents: Array<AgentProfile> }) {
 	if (agents.length === 0) {
 		return <div className="state">No agent traffic yet.</div>;
 	}
@@ -512,7 +544,7 @@ function JourneyCard({ journey }: { journey: AgentJourney }) {
 	);
 }
 
-function ProductTable({ products }: { products: ProductAnalytics[] }) {
+function ProductTable({ products }: { products: Array<ProductAnalytics> }) {
 	return (
 		<div className="table-scroll">
 			<table className="product-table">
@@ -566,7 +598,7 @@ function BeforeAfter({
 	// "Before" column = the signals a merchant would already see in Zone
 	// Analytics / raw HTTP logs, generated from raw counts so this column
 	// stays populated even when there's very little activity.
-	const beforeLines: string[] = [
+	const beforeLines: Array<string> = [
 		`${summary.totalEvents} requests flagged as likely-bot`,
 		`${summary.funnel.discoveryReads} hits on /llms.txt`,
 	];
@@ -582,7 +614,7 @@ function BeforeAfter({
 	}
 
 	// "After" column = what the commerce-aware layer infers from the same events.
-	const afterLines: string[] = [
+	const afterLines: Array<string> = [
 		`${summary.uniqueAgents} distinct agents, ${purchasingAgents} purchased ${formatCurrency(summary.revenue.estimatedTotal)}`,
 	];
 	if (topAgent) {
@@ -605,7 +637,7 @@ function BeforeAfter({
 				<h3>Cloudflare analytics today</h3>
 				<div className="value">
 					{beforeLines.map((l, i) => (
-						<div key={i}>"{l}"</div>
+						<div key={i}>&quot;{l}&quot;</div>
 					))}
 				</div>
 			</div>
@@ -613,7 +645,7 @@ function BeforeAfter({
 				<h3>This dashboard</h3>
 				<div className="value">
 					{afterLines.map((l, i) => (
-						<div key={i}>"{l}"</div>
+						<div key={i}>&quot;{l}&quot;</div>
 					))}
 				</div>
 			</div>
@@ -641,7 +673,9 @@ function formatPercent(rate: number): string {
 }
 
 function formatMinutesAgo(m: number): string {
-	if (m < 60) return `${m}m ago`;
+	if (m < 60) {
+		return `${m}m ago`;
+	}
 	const h = Math.floor(m / 60);
 	const rem = m % 60;
 	return rem === 0 ? `${h}h ago` : `${h}h${String(rem).padStart(2, "0")}m`;
@@ -650,11 +684,18 @@ function formatMinutesAgo(m: number): string {
 function stepKind(
 	step: JourneyStep,
 ): "discover" | "view" | "buy" | "blocked" | "" {
-	if (step.statusCode === 403) return "blocked";
-	if (step.action === "llms_txt_concise" || step.action === "llms_txt_full")
+	if (step.statusCode === 403) {
+		return "blocked";
+	}
+	if (step.action === "llms_txt_concise" || step.action === "llms_txt_full") {
 		return "discover";
-	if (step.action === "product_detail") return "view";
-	if (step.action === "checkout_attempt") return "buy";
+	}
+	if (step.action === "product_detail") {
+		return "view";
+	}
+	if (step.action === "checkout_attempt") {
+		return "buy";
+	}
 	return "";
 }
 

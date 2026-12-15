@@ -57,7 +57,7 @@
 	"scripts": {
 		"build": "react-router build",
 		"cf-typegen": "wrangler types",
-		"check": "vp check",
+		"check": "npm run check:toolchain",
 		"check:toolchain": "react-router typegen && vp check",
 		"deploy": "npm run build && wrangler deploy",
 		"dev": "react-router dev",

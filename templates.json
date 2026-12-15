@@ -1,127 +1,127 @@
 {
   "templates": {
     "agent-visibility-template": {
-      "package_json_hash": "f7a9e81e74e72f8b0d61466264aa3169562c5e9d"
+      "package_json_hash": "8e4b8d2e4896058e3d9c6b8fe41b827228ba713c"
     },
     "astro-blog-starter-template": {
-      "package_json_hash": "228c8c46924c8c58841070d00d786293bb72af5b"
+      "package_json_hash": "f013ac05aca0ee7de2aa5aebb6592e23a5de9b0f"
     },
     "chanfana-openapi-template": {
-      "package_json_hash": "6b807a1a389907d3f8732d159bc04b98fe6d8b3e"
+      "package_json_hash": "d380cb9541ac28b59592c0409f15368ab39a0502"
     },
     "d1-template": {
-      "package_json_hash": "53956a7184176bfd9cb3fe8d18dd2ca63ef3dcb8"
+      "package_json_hash": "291c1ff3537fd2e7a8655f70892234ec7eef7f6e"
     },
     "durable-chat-template": {
-      "package_json_hash": "62173499fbaecb77bebc80718456d376f1c0f7e0"
+      "package_json_hash": "7c5032d3c8fb78397be4c94b6ae1b13fc6de3d2a"
     },
     "llm-chat-app-template": {
-      "package_json_hash": "8a4a9ad7b627bb79c4789c439ebff5f5fc5c4577"
+      "package_json_hash": "aad9bd978e360b062554bde004240f962bb75e83"
     },
     "multiplayer-globe-template": {
-      "package_json_hash": "f203a89d03ef8a8801bb1e821686b262f8f19adf"
+      "package_json_hash": "3639859795f298209bfb72883a9dc433202b84c4"
     },
     "next-starter-template": {
-      "package_json_hash": "22e3356133a3a322930f9669764f877285cbbf44"
+      "package_json_hash": "e73e59eecb321e7f9fe6d68fabbed8a181175fe0"
     },
     "openauth-template": {
-      "package_json_hash": "56c2b68ded6225743e0f770a61f100d349d40bd1"
+      "package_json_hash": "54a7b9415750d727a9fcb5cc71d2661f8db8e924"
     },
     "r2-explorer-template": {
-      "package_json_hash": "365e6ebb4d4c9fc91b884b170bebf899174727b0"
+      "package_json_hash": "56c5ded20667606c6ddbe0edf7dfa5813dfeb30c"
     },
     "react-postgres-fullstack-template": {
-      "package_json_hash": "c391e27e5337819e83ffb2205886006e9d3a7937"
+      "package_json_hash": "3a1f9c9fe8596205fef2c0ed4fc741487be3f6c8"
     },
     "react-router-hono-fullstack-template": {
-      "package_json_hash": "3e90f86adf78f79e927073ef15b911e034a9a6e9"
+      "package_json_hash": "b57ec88d63d8c51d09994703616f0c664569b876"
     },
     "react-router-starter-template": {
-      "package_json_hash": "5450ccff26ade3bdae21be960c5e29293d65e90c"
+      "package_json_hash": "c5f9d959421c846161625c071f8d225852c9641d"
     },
     "remix-starter-template": {
       "package_json_hash": "42943d0724ed5dc2cab137859daa59b1fd9e1267"
     },
     "saas-admin-template": {
-      "package_json_hash": "39ce703b1d1615b5404e656423b36529d4697574"
+      "package_json_hash": "0ad8a095e0712fadfcc0d346983c246a4f0eb70d"
     },
     "text-to-image-template": {
-      "package_json_hash": "aae2e3a020f503f09a9306a7fdc2b5713bee32e3"
+      "package_json_hash": "9fb227b34c209f5623fb9cf861f6a1939820a1f4"
     },
     "to-do-list-kv-template": {
       "package_json_hash": "a8ff3dfe801469065841bbd5c84402a1ed329442"
     },
     "vite-react-template": {
-      "package_json_hash": "29af2e800d534260866c1452c169bf1050663a87"
+      "package_json_hash": "12ccac3173b91e5aa95a3c2a696b15b1ca609076"
     },
     "worker-publisher-template": {
-      "package_json_hash": "27def0cfeab213ea633f1371bef650b4d6be24f0"
+      "package_json_hash": "21ee27957c47888c084b9788fa75f00f5aaf5da7"
     },
     "containers-template": {
-      "package_json_hash": "e1d267fad54310a8a5feaf8acb87c48505c7904b"
+      "package_json_hash": "6dbbf6344bac3cf28c2e4001314937aa6915e8df"
     },
     "d1-starter-sessions-api-template": {
-      "package_json_hash": "71eb6c2d8b2e14c168140a5c95e265eca2006eb5"
+      "package_json_hash": "060434fca3aaaa1c6ebfa5ffd8b88c83728b84fc"
     },
     "hello-world-do-template": {
-      "package_json_hash": "f52873c561e4ec3d80ceccf307ad56436fe25547"
+      "package_json_hash": "ccf8ea3dde03ac7e6dc767a5499f51d4c5901ce0"
     },
     "mysql-hyperdrive-template": {
-      "package_json_hash": "40c92113b00ffc66f05599f9712e99d566b4018e"
+      "package_json_hash": "5df12551c2f4a0e3eaf1e290798b75c771c1d4b8"
     },
     "nlweb-template": {
-      "package_json_hash": "e070796ba480830ad5ac6d87866898ad25a42b5f"
+      "package_json_hash": "ac7b4bdcb14244bce8a9b8a5f1dbba8f2f84df78"
     },
     "nodejs-http-server-template": {
-      "package_json_hash": "9276f76915cfc1986703e0341b8f3eef5de61622"
+      "package_json_hash": "288115207d435236b1c11afbeccbc77513fb99ab"
     },
     "postgres-hyperdrive-template": {
-      "package_json_hash": "30ffdad4cab0d35839984771d2c5eb0cf0efec5d"
+      "package_json_hash": "e38696637090a4412b3165c01fa2bcfca2af9c5b"
     },
     "react-router-postgres-ssr-template": {
-      "package_json_hash": "a08c3c3ee3dbbfa806f8d350fb64eabc564562f5"
+      "package_json_hash": "a75c0e1c88dddee92de4f1512bec523bd128befb"
     },
     "x402-proxy-template": {
-      "package_json_hash": "a3b4fefb68c5e8bf1a591303e05aff7a7d9f7ed8"
+      "package_json_hash": "c84f93b6389ff11ae6be93b7693484821eedaf14"
     },
     "workflows-starter-template": {
-      "package_json_hash": "222e9d996b9e78d61566cac3a5e705ce6cfe98ba"
+      "package_json_hash": "1e3a8be9dba13a954f7376b88129f053f27f0969"
     },
     "workers-for-platforms-template": {
-      "package_json_hash": "562b92d01c1fad944845bf59de43faa9f6e9df8c"
+      "package_json_hash": "12269ebbaa483a07199803f1a691dfda94ff69b8"
     },
     "microfrontend-template": {
-      "package_json_hash": "ceee843aa9324e25aff32f5f42945e9fd4daf7ba"
+      "package_json_hash": "b5312f08d605e2ac80c127740f655a8aac1bbdeb"
     },
     "workers-builds-notifications-template": {
-      "package_json_hash": "0586d36cd40ea67a05d32517b715ca4da6f1cf0e"
+      "package_json_hash": "e197bbaecfc6c494dd0f43f9eacb6dc6cf01e828"
     },
     "ai-brand-visibility-template": {
-      "package_json_hash": "f0caf436890912409a509c4a8929d07a3da1c7e4"
+      "package_json_hash": "dc396f310d5ff25ee41855c2a8f8fe8d814d39f7"
     },
     "commerce-llms-txt-template": {
-      "package_json_hash": "3dc21b9fe0f3d9707e7dfeba64cc52a2c2962a75"
+      "package_json_hash": "706470da2e587337695b1dcd84b1b86af664589f"
     },
     "agent-commerce-analytics-template": {
-      "package_json_hash": "1654efbead1a5f71b54af64e95e98cab1c9ce114"
+      "package_json_hash": "4c51041caf4a9a5a8dfe905b268752051ea401e5"
     },
     "react-starter-template": {
-      "package_json_hash": "b9f72d919056ce58d57e95260e302f2aad5edbed"
+      "package_json_hash": "41c81e4fac737de465e3f2518ef70730af31817f"
     },
     "internal-sites-template": {
-      "package_json_hash": "18f977168261adae1afda9f9cc18b0ff7169e72f"
+      "package_json_hash": "e6ccb9ee24bc3b452b94f9afe900dda217a411f8"
     },
     "voice-agent-template": {
-      "package_json_hash": "e926996d61e41c2e8e129fe6c1981e6777099c3d"
+      "package_json_hash": "2b08a7ad4feaceab91d2afc35a7ced314eb55648"
     },
     "email-routing-template": {
-      "package_json_hash": "acfc9ca0edaab800b8c718d744821b8506876905"
+      "package_json_hash": "fd4e51b4f52d005d36f4946236f6be720e8ce029"
     },
     "email-sending-template": {
-      "package_json_hash": "c10ec46edff3e911c2675120d7b9f5787a514fc2"
+      "package_json_hash": "91757cbe074b00dd1fa09199d08ca1b6cbfc8c0f"
     },
     "grpc-container-template": {
-      "package_json_hash": "d010e0a7285da9523c14e1af8f4459ae60a22f9b"
+      "package_json_hash": "0bf966b3956d2f0533ba39afd1cd527520459899"
     }
   }
 }

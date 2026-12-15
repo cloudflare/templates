@@ -8,7 +8,7 @@
  */
 import type { RawResource } from "./types";
 
-export const SAMPLE_RESOURCES: RawResource[] = [
+export const SAMPLE_RESOURCES: Array<RawResource> = [
 	{
 		slug: "getting-started",
 		url: "https://example.com/docs/getting-started",

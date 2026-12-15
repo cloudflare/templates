@@ -7,7 +7,7 @@ describe("Agent Commerce Analytics", () => {
 	it("returns 200 and JSON on /api (service info)", async () => {
 		const response = await SELF.fetch("https://example.com/api");
 		expect(response.status).toBe(200);
-		const json = (await response.json()) as Record<string, unknown>;
+		const json = await response.json<object>();
 		expect(json).toHaveProperty("service");
 		expect(json).toHaveProperty("endpoints");
 		expect(json).toHaveProperty("merchant");
@@ -16,14 +16,14 @@ describe("Agent Commerce Analytics", () => {
 	it("seeds demo data and returns a non-empty dashboard summary", async () => {
 		const response = await SELF.fetch("https://example.com/api/dashboard");
 		expect(response.status).toBe(200);
-		const json = (await response.json()) as {
+		const json = await response.json<{
 			merchantName: string;
 			totalEvents: number;
 			uniqueAgents: number;
-			agentBreakdown: unknown[];
+			agentBreakdown: Array<unknown>;
 			funnel: { discoveryReads: number };
 			revenue: { estimatedTotal: number };
-		};
+		}>();
 		expect(json.merchantName).toBeTruthy();
 		expect(json.totalEvents).toBeGreaterThan(0);
 		expect(json.uniqueAgents).toBeGreaterThan(0);
@@ -37,10 +37,10 @@ describe("Agent Commerce Analytics", () => {
 			"https://example.com/api/dashboard/funnel",
 		);
 		expect(response.status).toBe(200);
-		const json = (await response.json()) as {
+		const json = await response.json<{
 			discoveryReads: number;
 			checkoutAttempts: number;
-		};
+		}>();
 		expect(json).toHaveProperty("discoveryReads");
 		expect(json).toHaveProperty("checkoutAttempts");
 	});
@@ -50,7 +50,7 @@ describe("Agent Commerce Analytics", () => {
 			"https://example.com/api/dashboard/agents",
 		);
 		expect(response.status).toBe(200);
-		const json = (await response.json()) as Array<{ agentId: string }>;
+		const json = await response.json<Array<{ agentId: string }>>();
 		expect(json).toBeInstanceOf(Array);
 		expect(json.length).toBeGreaterThan(0);
 		expect(json[0]).toHaveProperty("agentId");
@@ -84,7 +84,7 @@ describe("Agent Commerce Analytics", () => {
 			headers: { "content-type": "application/json" },
 		});
 		expect(response.status).toBe(200);
-		const json = (await response.json()) as { success: boolean };
+		const json = await response.json<{ success: boolean }>();
 		expect(json.success).toBe(true);
 	});
 
@@ -94,10 +94,10 @@ describe("Agent Commerce Analytics", () => {
 			headers: { "x-admin-token": ADMIN_TOKEN },
 		});
 		expect(response.status).toBe(200);
-		const json = (await response.json()) as {
+		const json = await response.json<{
 			success: boolean;
 			cleared: number;
-		};
+		}>();
 		expect(json.success).toBe(true);
 		expect(typeof json.cleared).toBe("number");
 	});
@@ -141,10 +141,10 @@ describe("Agent Commerce Analytics", () => {
 		// we just recorded; assert the recorded agent shows up somewhere in the
 		// breakdown rather than asserting total count.
 		const dash = await SELF.fetch("https://example.com/api/dashboard");
-		const json = (await dash.json()) as {
+		const json = await dash.json<{
 			uniqueAgents: number;
 			agentBreakdown: Array<{ agentName: string | null }>;
-		};
+		}>();
 		expect(json.uniqueAgents).toBeGreaterThan(0);
 		const names = json.agentBreakdown.map((a) => a.agentName);
 		expect(names).toContain("Headers Test Bot");

@@ -2,7 +2,8 @@ import { SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { handleRequest } from "../src/index";
 
-type TestEnv = Omit<Env, "FROM_ADDRESS" | "TO_ADDRESS"> & {
+type TestEnv = Omit<Env, "ASSETS" | "FROM_ADDRESS" | "TO_ADDRESS"> & {
+	ASSETS: Pick<Fetcher, "fetch">;
 	FROM_ADDRESS: string;
 	TO_ADDRESS: string;
 };
@@ -24,14 +25,14 @@ function createEnv(overrides: Partial<TestEnv> = {}): Env {
 	} as TestEnv as Env;
 }
 
-function htmlAssets(html: string): Fetcher {
+function htmlAssets(html: string): Pick<Fetcher, "fetch"> {
 	return {
 		fetch: vi.fn(() =>
 			Promise.resolve(
 				new Response(html, { headers: { "Content-Type": "text/html" } }),
 			),
 		),
-	} as unknown as Fetcher;
+	};
 }
 
 function request(path: string, init?: RequestInit): Request {

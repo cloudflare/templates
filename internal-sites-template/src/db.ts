@@ -58,17 +58,25 @@ export async function HasSitesTable(db: D1Database): Promise<boolean> {
 // ── Queries ──────────────────────────────────────────────────────────────────
 
 /** Fetch all rows from a known table (admin view). */
+export function FetchTable(
+	db: D1Database,
+	table: "sites",
+): Promise<Array<Site>>;
+export function FetchTable(
+	db: D1Database,
+	table: string,
+): Promise<Array<ResourceRecord>>;
 export async function FetchTable(
 	db: D1Database,
 	table: string,
-): Promise<ResourceRecord[]> {
+): Promise<Array<Site | ResourceRecord>> {
 	if (!["sites", "deployments", "site_acl"].includes(table)) {
 		throw new Error(`Unsupported table: ${table}`);
 	}
 
 	const result = await db
 		.prepare(`SELECT * FROM ${table}`)
-		.all<ResourceRecord>();
+		.all<Site | ResourceRecord>();
 	return result.results || [];
 }
 
@@ -144,7 +152,7 @@ export interface DeploymentWithSite {
 /** Fetch all deployments joined with their parent site, newest first. */
 export async function FetchDeploymentsWithSites(
 	db: D1Database,
-): Promise<DeploymentWithSite[]> {
+): Promise<Array<DeploymentWithSite>> {
 	const result = await db
 		.prepare(
 			`SELECT d.id, s.name as site_name, s.slug as site_slug,

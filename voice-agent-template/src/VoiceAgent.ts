@@ -1,12 +1,9 @@
-import { Agent, type Connection, type WSMessage } from "agents";
-import {
-	WorkersAIFluxSTT,
-	WorkersAITTS,
-	withVoice,
-	type Transcriber,
-	type VoiceTurnContext,
-} from "@cloudflare/voice";
-import { stepCountIs, streamText, type FinishReason } from "ai";
+import { Agent } from "agents";
+import type { Connection, WSMessage } from "agents";
+import { WorkersAIFluxSTT, WorkersAITTS, withVoice } from "@cloudflare/voice";
+import type { Transcriber, VoiceTurnContext } from "@cloudflare/voice";
+import { stepCountIs, streamText } from "ai";
+import type { FinishReason } from "ai";
 import { createWorkersAI } from "workers-ai-provider";
 import { WorkersLogger } from "workers-tagged-logger";
 import { checkPrompt } from "./voice/checkPrompt";
@@ -25,8 +22,8 @@ import {
 	DOCS_TOOLS_TURN_WAIT_MS,
 	resolveDocsTools,
 	waitForDocsTools,
-	type DocsToolServer,
 } from "./voice/docsTools";
+import type { DocsToolServer } from "./voice/docsTools";
 import {
 	FILLER_SPEECH_DELAY_MS,
 	createEphemeralPhraseRotation,
@@ -54,17 +51,17 @@ import {
 	voiceGuardrailLifecycle,
 	voiceLlmStepLifecycle,
 	voiceToolsLifecycle,
-	type VoiceEphemeralOutcome,
-	type VoiceEphemeralPhase,
-	type VoiceGuardrailOutcome,
-	type VoiceInputSource,
-	type VoiceMetricContext,
-	type VoiceTextStreamOutcome,
 } from "./voice/metrics";
-import {
-	guardVoiceOutput,
-	type OutputGuardrailState,
-} from "./voice/outputGuardrail";
+import type {
+	VoiceEphemeralOutcome,
+	VoiceEphemeralPhase,
+	VoiceGuardrailOutcome,
+	VoiceInputSource,
+	VoiceMetricContext,
+	VoiceTextStreamOutcome,
+} from "./voice/metrics";
+import { guardVoiceOutput } from "./voice/outputGuardrail";
+import type { OutputGuardrailState } from "./voice/outputGuardrail";
 import { RetryingTts } from "./voice/retryingTts";
 import { prepareTextForSpeech } from "./voice/speechPreparation";
 import {
@@ -175,12 +172,16 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 			return false;
 		}
 
-		if (this.#activeCallId !== connection.id) return false;
+		if (this.#activeCallId !== connection.id) {
+			return false;
+		}
 		if (claim.replacedCallId) {
 			const previous = [...this.getConnections()].find(
 				(candidate) => candidate.id === claim.replacedCallId,
 			);
-			if (previous) this.forceEndCall(previous);
+			if (previous) {
+				this.forceEndCall(previous);
+			}
 		}
 
 		this.#invalidateApproval(connection.id);
@@ -221,7 +222,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 	}
 
 	onMessage(connection: Connection, message: WSMessage): void {
-		if (typeof message !== "string") return;
+		if (typeof message !== "string") {
+			return;
+		}
 		if (message.length > VOICE_CONFIG_MESSAGE_MAX_LENGTH) {
 			this.#rejectConfiguration(
 				connection,
@@ -282,7 +285,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 		try {
 			await this.speak(connection, buildVoiceGreeting());
 		} catch (error) {
-			if (error instanceof Error && error.name === "AbortError") return;
+			if (error instanceof Error && error.name === "AbortError") {
+				return;
+			}
 			logger
 				.withTags({
 					connectionId: connection.id,
@@ -432,7 +437,7 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 			system: buildVoiceSystemPrompt(toolRuntime.promptRules),
 			messages: [
 				...context.messages.map(({ role, content }) => ({
-					role: role as "user" | "assistant",
+					role,
 					content,
 				})),
 				{ role: "user" as const, content: trimmed },
@@ -509,8 +514,12 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 
 			try {
 				for await (const part of result.fullStream) {
-					if (part.type === "error") completionOutcome = "error";
-					if (part.type === "abort") completionOutcome = "aborted";
+					if (part.type === "error") {
+						completionOutcome = "error";
+					}
+					if (part.type === "abort") {
+						completionOutcome = "aborted";
+					}
 					if (part.type === "reasoning-delta") {
 						reasoningLength += part.text.length;
 					}
@@ -639,7 +648,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 				this.#inputGuardrailControllers.delete(connection.id);
 			}
 		});
-		if (!checked) return null;
+		if (!checked) {
+			return null;
+		}
 
 		if (
 			isCurrentVoiceApproval(
@@ -664,7 +675,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 		connection: Connection,
 	): Promise<string | null> {
 		const activeGuardrail = this.#outputGuardrails.get(connection.id);
-		if (!activeGuardrail) return prepareTextForSpeech(text);
+		if (!activeGuardrail) {
+			return prepareTextForSpeech(text);
+		}
 
 		const startedAt = performance.now();
 		const result = await guardVoiceOutput(
@@ -697,7 +710,7 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 			this.#notify(connection, {
 				type: "blocked",
 				reason: result.message,
-				...(result.categories ? { categories: result.categories } : {}),
+				...(result.categories && { categories: result.categories }),
 			});
 		}
 		return result.text === null ? null : prepareTextForSpeech(result.text);
@@ -722,8 +735,8 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 	): Promise<void> {
 		const startedAt = performance.now();
 		if (this.#hasConversationHistory()) {
-			const cutoffExclusive = Date.now() - CONVERSATION_RETENTION_MS + 1_000;
-			this.sql`
+			const cutoffExclusive = Date.now() - CONVERSATION_RETENTION_MS + 1000;
+			void this.sql`
 				DELETE FROM cf_voice_messages
 				WHERE timestamp < ${cutoffExclusive}
 			`;
@@ -770,14 +783,18 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 
 	#abortApprovedSpeech(connectionId: string): void {
 		const approvedSpeech = this.#approvedSpeech.get(connectionId);
-		if (!approvedSpeech) return;
+		if (!approvedSpeech) {
+			return;
+		}
 		this.#approvedSpeech.delete(connectionId);
 		this.#logDocsToolsAborted(approvedSpeech.metricContext);
 	}
 
 	#abortInputGuardrail(connectionId: string): void {
 		const controller = this.#inputGuardrailControllers.get(connectionId);
-		if (!controller) return;
+		if (!controller) {
+			return;
+		}
 		controller.abort();
 		this.#inputGuardrailControllers.delete(connectionId);
 	}
@@ -807,7 +824,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 
 	#fireEphemeralSpeech(connection: Connection): void {
 		const state = this.#ephemeralSpeech.get(connection.id);
-		if (!state || state.spoken || state.controller.signal.aborted) return;
+		if (!state || state.spoken || state.controller.signal.aborted) {
+			return;
+		}
 		state.spoken = true;
 		clearTimeout(state.timer);
 		const phrase =
@@ -881,7 +900,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 
 	#teardownEphemeralSpeech(connection: Connection, flowStopped: boolean): void {
 		const state = this.#ephemeralSpeech.get(connection.id);
-		if (!state) return;
+		if (!state) {
+			return;
+		}
 		clearTimeout(state.timer);
 		state.controller.abort();
 		this.#finishEphemeralSpeechMetric(
@@ -897,7 +918,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 		outcome: VoiceEphemeralOutcome,
 		flowStopped: boolean,
 	): void {
-		if (state.metricEmitted) return;
+		if (state.metricEmitted) {
+			return;
+		}
 		state.metricEmitted = true;
 		logVoiceMetric(state.metricContext, {
 			event: "voice_agent_ephemeral_speech",
@@ -918,7 +941,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 		const trimmed = transcript.trim();
 		let outcome: VoiceGuardrailOutcome = "blocked";
 		try {
-			if (trimmed.length === 0) return null;
+			if (trimmed.length === 0) {
+				return null;
+			}
 			if (trimmed.length > MAX_PROMPT_LENGTH) {
 				this.#notify(connection, {
 					type: "blocked",
@@ -978,7 +1003,7 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 	}
 
 	#discardLatestUserMessage(text: string): void {
-		this.sql`
+		void this.sql`
 			DELETE FROM cf_voice_messages
 			WHERE id = (
 				SELECT id FROM cf_voice_messages
@@ -989,10 +1014,12 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 	}
 
 	async #clearOwnedConversationHistory(): Promise<void> {
-		if (this.#activeCallId !== null) return;
+		if (this.#activeCallId !== null) {
+			return;
+		}
 		try {
 			if (this.#hasConversationHistory()) {
-				this.sql`DELETE FROM cf_voice_messages`;
+				void this.sql`DELETE FROM cf_voice_messages`;
 			}
 		} catch (error) {
 			logger
@@ -1015,7 +1042,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 	}
 
 	#oldestConversationTimestamp(): number | null {
-		if (!this.#hasConversationHistory()) return null;
+		if (!this.#hasConversationHistory()) {
+			return null;
+		}
 		const [oldest] = this.sql<{ timestamp: number }>`
 			SELECT timestamp FROM cf_voice_messages
 			ORDER BY timestamp ASC LIMIT 1
@@ -1078,7 +1107,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 			const schedules = (await this.listSchedules()).filter(
 				(schedule) => schedule.callback === "cleanupConversationHistory",
 			);
-			if (this.#activeCallId !== null) return;
+			if (this.#activeCallId !== null) {
+				return;
+			}
 			await Promise.all(
 				schedules.map((schedule) => this.cancelSchedule(schedule.id)),
 			);
@@ -1128,7 +1159,9 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 	}
 
 	#ensureDocsToolServer(server: DocsToolServer): Promise<void> {
-		if (this.#docsToolConnection) return this.#docsToolConnection;
+		if (this.#docsToolConnection) {
+			return this.#docsToolConnection;
+		}
 
 		const connection = this.addMcpServer(server.name, server.url, {
 			id: server.id,
@@ -1143,7 +1176,7 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 						.warn("voice docs tool server connected without ready tools");
 				}
 			})
-			.catch(async (error) => {
+			.catch(async (error: unknown) => {
 				logger
 					.withTags({
 						error: error instanceof Error ? error.message : String(error),
@@ -1198,7 +1231,7 @@ export class VoiceAgent extends VoiceAgentBase<Env> {
 		});
 	}
 
-	#notify(connection: Connection, data: Record<string, unknown>): void {
+	#notify(connection: Connection, data: object): void {
 		try {
 			connection.send(JSON.stringify(data));
 		} catch (error) {

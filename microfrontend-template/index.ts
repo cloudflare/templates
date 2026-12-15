@@ -48,34 +48,35 @@ const DEFAULT_ASSET_PREFIXES = [
  * @param envObj - Environment object containing ASSET_PREFIXES variable
  * @returns Array of normalized asset prefixes
  */
-function buildAssetPrefixes(envObj: typeof env = env): string[] {
+function buildAssetPrefixes(envObj: typeof env = env): Array<string> {
 	const defaults = [...DEFAULT_ASSET_PREFIXES];
 
 	// Read custom prefixes from environment variable (optional)
-	if (
-		"ASSET_PREFIXES" in envObj &&
-		typeof (envObj as any).ASSET_PREFIXES === "string"
-	) {
+	if ("ASSET_PREFIXES" in envObj && typeof envObj.ASSET_PREFIXES === "string") {
 		try {
-			const custom = JSON.parse((envObj as any).ASSET_PREFIXES);
+			const custom: unknown = JSON.parse(envObj.ASSET_PREFIXES);
 			if (Array.isArray(custom)) {
 				// Normalize custom prefixes: ensure they start and end with "/"
 				const normalized = custom
 					.filter((p): p is string => typeof p === "string" && p.trim() !== "")
 					.map((p) => {
 						let normalized = p.trim();
-						if (!normalized.startsWith("/")) normalized = "/" + normalized;
-						if (!normalized.endsWith("/")) normalized = normalized + "/";
+						if (!normalized.startsWith("/")) {
+							normalized = "/" + normalized;
+						}
+						if (!normalized.endsWith("/")) {
+							normalized = normalized + "/";
+						}
 						return normalized;
 					});
 				// Merge with defaults and remove duplicates
 				const all = [...defaults, ...normalized];
 				return [...new Set(all)]; // Remove duplicates using Set
 			}
-		} catch (e) {
+		} catch (error) {
 			// If parsing fails, just use defaults (don't throw - fail gracefully)
 			console.warn(
-				`Failed to parse ASSET_PREFIXES environment variable: ${e instanceof Error ? e.message : String(e)}. Using defaults only.`,
+				`Failed to parse ASSET_PREFIXES environment variable: ${error instanceof Error ? error.message : String(error)}. Using defaults only.`,
 			);
 		}
 	}
@@ -107,8 +108,54 @@ type RouteConfig = {
  */
 type RoutesConfig = {
 	smoothTransitions?: boolean;
-	routes: RouteConfig[];
+	routes: Array<RouteConfig>;
 };
+
+function readRoutes(value: unknown): RoutesConfig {
+	const obj =
+		value && typeof value === "object" && "routes" in value ? value : null;
+	const routes: unknown = obj ? obj.routes : value;
+	const smoothTransitions =
+		obj &&
+		"smoothTransitions" in obj &&
+		typeof obj.smoothTransitions === "boolean"
+			? obj.smoothTransitions
+			: undefined;
+	if (!Array.isArray(routes)) {
+		return { routes: [], smoothTransitions };
+	}
+	return {
+		smoothTransitions,
+		routes: routes.map((route: unknown) => {
+			if (
+				!route ||
+				typeof route !== "object" ||
+				!("binding" in route) ||
+				typeof route.binding !== "string" ||
+				!("path" in route) ||
+				typeof route.path !== "string"
+			) {
+				throw new Error(
+					`Invalid route configuration: ${JSON.stringify(route)}`,
+				);
+			}
+			return {
+				binding: route.binding,
+				path: route.path,
+				preload: "preload" in route && route.preload === true,
+			};
+		}),
+	};
+}
+
+function isService(binding: unknown): binding is Pick<Fetcher, "fetch"> {
+	return (
+		binding !== null &&
+		typeof binding === "object" &&
+		"fetch" in binding &&
+		typeof binding.fetch === "function"
+	);
+}
 
 /**
  * Compiled route representation after processing RouteConfig.
@@ -126,7 +173,7 @@ type RoutesConfig = {
  */
 type CompiledRoute = {
 	expr: string;
-	binding: Fetcher;
+	binding: Pick<Fetcher, "fetch">;
 	preload?: boolean;
 	re: RegExp;
 	isStaticMount: boolean;
@@ -144,7 +191,7 @@ type CompiledRoute = {
  * @param assetPrefixes - Array of asset prefixes to check against
  * @returns True if path starts with any of the prefixes
  */
-function hasAssetPrefix(path: string, assetPrefixes: string[]): boolean {
+function hasAssetPrefix(path: string, assetPrefixes: Array<string>): boolean {
 	return assetPrefixes.some((p) => path.startsWith(p));
 }
 
@@ -159,8 +206,12 @@ function hasAssetPrefix(path: string, assetPrefixes: string[]): boolean {
  * - "/" → "/"
  */
 function normalizePath(path: string): string {
-	if (!path.startsWith("/")) path = "/" + path;
-	if (path !== "/" && path.endsWith("/")) path = path.slice(0, -1);
+	if (!path.startsWith("/")) {
+		path = "/" + path;
+	}
+	if (path !== "/" && path.endsWith("/")) {
+		path = path.slice(0, -1);
+	}
 	return path;
 }
 
@@ -169,7 +220,7 @@ function normalizePath(path: string): string {
  * in a regular expression.
  */
 function escapeRegexLiteral(s: string): string {
-	return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	return s.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 /**
@@ -183,7 +234,7 @@ function escapeRegexLiteral(s: string): string {
  * content may contain escaped characters that should be treated as literals.
  */
 function unescapePathLiterals(s: string): string {
-	return s.replace(/\\(.)/g, "$1");
+	return s.replaceAll(/\\(.)/g, "$1");
 }
 
 /**
@@ -233,8 +284,9 @@ function segmentToRegex(segmentExpr: string): string {
 		if (ch === ":") {
 			// Parse parameter name (alphanumeric + underscore).
 			const nameMatch = segmentExpr.slice(i).match(/^:([A-Za-z0-9_]+)/);
-			if (!nameMatch)
+			if (!nameMatch) {
 				throw new Error(`Invalid param in segment: "${segmentExpr}"`);
+			}
 			const name = nameMatch[1];
 			i += 1 + name.length;
 
@@ -251,14 +303,19 @@ function segmentToRegex(segmentExpr: string): string {
 						j++; // skip escaped char
 						continue;
 					}
-					if (c === "(") depth++;
+					if (c === "(") {
+						depth++;
+					}
 					if (c === ")") {
 						depth--;
-						if (depth === 0) break; // Found matching closing paren
+						if (depth === 0) {
+							break;
+						} // Found matching closing paren
 					}
 				}
-				if (j >= segmentExpr.length)
+				if (j >= segmentExpr.length) {
 					throw new Error(`Unclosed (...) in segment: "${segmentExpr}"`);
+				}
 
 				// Extract the pattern content and unescape any backslash-escaped literals.
 				const inner = segmentExpr.slice(i + 1, j);
@@ -349,7 +406,7 @@ function compilePathExpr(exprRaw: string): {
 
 	// Check if the last segment is a wildcard (:name* or :name+).
 	// Wildcards must be the last segment and affect how the mount pattern is built.
-	const last = parts[parts.length - 1] ?? "";
+	const last = parts.at(-1) ?? "";
 	const mStarPlus = last.match(/^:([A-Za-z0-9_]+)([*+])$/);
 
 	// Build the mount pattern regex that will capture the mount prefix.
@@ -419,7 +476,7 @@ function compilePathExpr(exprRaw: string): {
 class AllAttributesRewriter {
 	constructor(
 		private mount: string,
-		private assetPrefixes: string[],
+		private assetPrefixes: Array<string>,
 	) {
 		this.mount = normalizePath(mount);
 	}
@@ -439,7 +496,9 @@ class AllAttributesRewriter {
 	private isScopedToMount(path: string): boolean {
 		// When mount is "/", all absolute paths are already at root, so they're "scoped"
 		// and don't need rewriting (prependMount would return them unchanged anyway)
-		if (this.mount === "/") return true;
+		if (this.mount === "/") {
+			return true;
+		}
 		return path.startsWith(this.mount + "/");
 	}
 
@@ -499,7 +558,9 @@ class AllAttributesRewriter {
 
 		for (const attrName of commonAttrs) {
 			const val = el.getAttribute(attrName);
-			if (!val) continue;
+			if (!val) {
+				continue;
+			}
 
 			// srcset contains multiple URLs
 			if (attrName === "srcset") {
@@ -521,18 +582,26 @@ class AllAttributesRewriter {
 					})
 					.join(", ");
 
-				if (rewritten !== val) el.setAttribute(attrName, rewritten);
+				if (rewritten !== val) {
+					el.setAttribute(attrName, rewritten);
+				}
 				continue;
 			}
 
 			// absolute-only
-			if (!val.startsWith("/")) continue;
+			if (!val.startsWith("/")) {
+				continue;
+			}
 
 			// already scoped
-			if (this.isScopedToMount(val)) continue;
+			if (this.isScopedToMount(val)) {
+				continue;
+			}
 
 			// asset-only
-			if (!hasAssetPrefix(val, this.assetPrefixes)) continue;
+			if (!hasAssetPrefix(val, this.assetPrefixes)) {
+				continue;
+			}
 
 			el.setAttribute(attrName, this.prependMount(val));
 		}
@@ -549,7 +618,9 @@ class SmoothTransitionsInjector {
 	private injected = false;
 
 	element(el: Element) {
-		if (this.injected) return;
+		if (this.injected) {
+			return;
+		}
 		this.injected = true;
 
 		const css = `@supports (view-transition-name: none) {
@@ -579,12 +650,14 @@ class SpeculationRulesInjector {
 	private injected = false;
 	private rulesJson: string;
 
-	constructor(preloadMounts: string[]) {
+	constructor(preloadMounts: Array<string>) {
 		this.rulesJson = generateSpeculationRules(preloadMounts);
 	}
 
 	element(el: Element) {
-		if (this.injected) return;
+		if (this.injected) {
+			return;
+		}
 		this.injected = true;
 
 		// Inject speculation rules script into head
@@ -617,7 +690,9 @@ class PreloadScriptInjector {
 	}
 
 	element(el: Element) {
-		if (this.injected) return;
+		if (this.injected) {
+			return;
+		}
 		this.injected = true;
 
 		// Inject script tag before closing body tag
@@ -691,13 +766,10 @@ function rewriteLocation(
 function rewriteSetCookie(headers: Headers, mount: string) {
 	mount = normalizePath(mount);
 
-	const getSetCookie = (headers as any).getSetCookie as
-		| undefined
-		| (() => string[]);
-	if (!getSetCookie) return;
-
-	const cookies = getSetCookie.call(headers);
-	if (!cookies || cookies.length === 0) return;
+	const cookies = headers.getSetCookie?.();
+	if (!cookies || cookies.length === 0) {
+		return;
+	}
 
 	headers.delete("Set-Cookie");
 	for (const cookie of cookies) {
@@ -732,7 +804,7 @@ function rewriteSetCookie(headers: Headers, mount: string) {
  * @param preloadMounts - Array of mount paths to preload (e.g., ["/app1", "/app2"])
  * @returns Response containing the preload script
  */
-function getPreloadScriptResponse(preloadMounts: string[]): Response {
+function getPreloadScriptResponse(preloadMounts: Array<string>): Response {
 	const json = JSON.stringify(preloadMounts);
 	const js =
 		`(()=>{const routes=${json};` +
@@ -764,7 +836,9 @@ function isChromiumBrowser(userAgent: string): boolean {
 	// Chromium-based browsers include: Chrome, Edge, Opera, Brave, etc.
 	// They typically have "Chrome" in the User-Agent (even Edge does)
 	// but not "Firefox" or "Safari" (without Chrome)
-	if (!userAgent) return false;
+	if (!userAgent) {
+		return false;
+	}
 
 	const ua = userAgent.toLowerCase();
 	// Check for Chromium indicators
@@ -799,7 +873,7 @@ function isChromiumBrowser(userAgent: string): boolean {
  * @param preloadMounts - Array of mount paths to prefetch (e.g., ["/app1", "/app2"])
  * @returns JSON string containing speculation rules
  */
-function generateSpeculationRules(preloadMounts: string[]): string {
+function generateSpeculationRules(preloadMounts: Array<string>): string {
 	const rules = {
 		prefetch: [
 			{
@@ -831,12 +905,12 @@ function generateSpeculationRules(preloadMounts: string[]): string {
  */
 async function handleMountedApp(
 	request: Request,
-	upstream: Fetcher,
+	upstream: Pick<Fetcher, "fetch">,
 	mountActual: string,
-	assetPrefixes: string[],
+	assetPrefixes: Array<string>,
 	options?: {
 		smoothTransitions?: boolean;
-		preloadStaticMounts?: string[];
+		preloadStaticMounts?: Array<string>;
 	},
 ): Promise<Response> {
 	mountActual = normalizePath(mountActual);
@@ -875,11 +949,12 @@ async function handleMountedApp(
 	// Redirects: rewrite Location + cookies and return
 	if (upstreamResp.status >= 300 && upstreamResp.status < 400) {
 		const loc = headers.get("location");
-		if (loc)
+		if (loc) {
 			headers.set(
 				"location",
 				rewriteLocation(loc, mountActual, new URL(request.url)),
 			);
+		}
 		rewriteSetCookie(headers, mountActual);
 
 		return new Response(null, { status: upstreamResp.status, headers });
@@ -902,8 +977,9 @@ async function handleMountedApp(
 			new AllAttributesRewriter(mountActual, assetPrefixes),
 		);
 		// Optionally inject view transition CSS into <head>.
-		if (options?.smoothTransitions)
+		if (options?.smoothTransitions) {
 			rewriter.on("head", new SmoothTransitionsInjector());
+		}
 
 		// Conditionally inject preload mechanism based on browser support:
 		// - Chromium browsers: Use Speculation Rules API (more efficient)
@@ -944,12 +1020,12 @@ async function handleMountedApp(
 		// Example: /assets/|/static/|/build/ becomes (?:/assets/|/static/|/build/)
 		const prefixPattern = assetPrefixes
 			.map((p) => p.slice(1, -1)) // Remove leading "/" and trailing "/" for regex
-			.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) // Escape regex special chars
+			.map((p) => p.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)) // Escape regex special chars
 			.join("|");
 		const regex = new RegExp(`url\\(\\s*(['"]?)(/(?:${prefixPattern})/)`, "g");
 
 		// Match: url('...'), url("..."), or url(...) with absolute asset paths.
-		const rewrittenCss = cssText.replace(regex, `url($1${cssMountPrefix}$2`);
+		const rewrittenCss = cssText.replaceAll(regex, `url($1${cssMountPrefix}$2`);
 
 		return new Response(rewrittenCss, {
 			status: upstreamResp.status,
@@ -984,48 +1060,42 @@ async function handleMountedApp(
  * @throws Error if ROUTES is missing, invalid JSON, or bindings are not found
  */
 function buildRoutes(envObj: typeof env = env): {
-	routes: CompiledRoute[];
+	routes: Array<CompiledRoute>;
 	smoothTransitions?: boolean;
 } {
-	if (!("ROUTES" in envObj) || typeof (envObj as any).ROUTES !== "string") {
+	if (!("ROUTES" in envObj) || typeof envObj.ROUTES !== "string") {
 		throw new Error(
 			"ROUTES environment variable is required. Define it as a JSON array or object with routes property.",
 		);
 	}
 
-	let parsed: any;
+	let parsed: unknown;
 	try {
-		parsed = JSON.parse((envObj as any).ROUTES);
-	} catch (e) {
+		parsed = JSON.parse(envObj.ROUTES);
+	} catch (error) {
 		throw new Error(
-			`Failed to parse ROUTES environment variable: ${e instanceof Error ? e.message : String(e)}`,
+			`Failed to parse ROUTES environment variable: ${error instanceof Error ? error.message : String(error)}`,
+			{ cause: error },
 		);
 	}
 
-	const smoothTransitions: boolean | undefined =
-		parsed && typeof parsed === "object" && !Array.isArray(parsed)
-			? parsed.smoothTransitions
-			: undefined;
-
-	const routeDefs: RouteConfig[] = Array.isArray(parsed)
-		? parsed
-		: Array.isArray(parsed?.routes)
-			? parsed.routes
-			: [];
+	const { routes: routeDefs, smoothTransitions } = readRoutes(parsed);
 
 	if (!routeDefs.length) {
 		throw new Error("ROUTES must contain at least one route definition.");
 	}
 
-	const compiled: CompiledRoute[] = [];
+	const compiled: Array<CompiledRoute> = [];
 
 	for (const r of routeDefs) {
 		if (!r.binding || !r.path) {
 			throw new Error(`Invalid route configuration: ${JSON.stringify(r)}`);
 		}
 
-		const binding = (envObj as any)[r.binding];
-		if (!binding || typeof binding.fetch !== "function") {
+		const binding: unknown = Object.entries(envObj).find(
+			([key]) => key === r.binding,
+		)?.[1];
+		if (!isService(binding)) {
 			throw new Error(
 				`Binding "${r.binding}" not found or is not a valid service binding.`,
 			);
@@ -1036,7 +1106,7 @@ function buildRoutes(envObj: typeof env = env): {
 
 		compiled.push({
 			expr,
-			binding: binding as Fetcher,
+			binding,
 			preload: r.preload,
 			re,
 			isStaticMount,
@@ -1048,8 +1118,9 @@ function buildRoutes(envObj: typeof env = env): {
 	// Sort routes deterministically by specificity (for consistent ordering in logs/debugging).
 	// Runtime matching still uses score-based selection (longest mount prefix wins).
 	compiled.sort((a, b) => {
-		if (b.baseSpecificity !== a.baseSpecificity)
+		if (b.baseSpecificity !== a.baseSpecificity) {
 			return b.baseSpecificity - a.baseSpecificity;
+		}
 		return b.expr.length - a.expr.length;
 	});
 
@@ -1098,14 +1169,16 @@ export default {
 			}
 
 			const m = route.re.exec(url.pathname);
-			if (!m) continue;
+			if (!m) {
+				continue;
+			}
 
 			const mountActual = normalizePath(m[1]);
 
 			// Scoring: longest mount prefix is most important (multiplier 1M),
 			// then specificity (multiplier 1K), then expression length.
 			const score =
-				mountActual.length * 1000000 +
+				mountActual.length * 1_000_000 +
 				route.baseSpecificity * 1000 +
 				route.expr.length;
 
@@ -1129,20 +1202,20 @@ export default {
 			};
 		}
 
-		if (!best) return new Response("Not found", { status: 404 });
+		if (!best) {
+			return new Response("Not found", { status: 404 });
+		}
 
 		// Collect static mounts to preload (excluding the current route).
 		// Only static mounts can be preloaded because we need concrete paths.
-		const preloadStaticMounts = routes
-			.filter(
-				(r) =>
-					r.preload &&
-					r.isStaticMount &&
-					r.staticMount &&
-					r.staticMount !== best!.mountActual,
-			)
-			.map((r) => r.staticMount!) // safe due to filter
-			.map(normalizePath);
+		const preloadStaticMounts = routes.flatMap((route) =>
+			route.preload &&
+			route.isStaticMount &&
+			route.staticMount &&
+			route.staticMount !== best.mountActual
+				? [normalizePath(route.staticMount)]
+				: [],
+		);
 
 		return handleMountedApp(
 			request,

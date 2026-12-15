@@ -28,11 +28,15 @@ async function waitForWorker(child, port) {
 		}
 		try {
 			const response = await fetch(`http://localhost:${port}`);
-			if (response.ok) return;
+			if (response.ok) {
+				return;
+			}
 		} catch {
 			// Worker is still starting.
 		}
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		await new Promise((resolve) => {
+			setTimeout(resolve, 100);
+		});
 	}
 	throw new Error(`Stub Worker on port ${port} did not start`);
 }
@@ -62,7 +66,9 @@ async function start(config, providedArgs, waitUntilReady = false) {
 		{ stdio: "inherit" },
 	);
 	children.push(child);
-	if (waitUntilReady) await waitForWorker(child, port);
+	if (waitUntilReady) {
+		await waitForWorker(child, port);
+	}
 	return child;
 }
 

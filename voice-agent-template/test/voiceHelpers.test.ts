@@ -28,11 +28,11 @@ describe("voice lifecycle helpers", () => {
 	});
 
 	it("keeps cleanup at or before the one-hour deadline", () => {
-		const timestamp = 1_000;
+		const timestamp = 1000;
 		expect(conversationCleanupDeadline(timestamp)).toBe(
 			timestamp + CONVERSATION_RETENTION_MS,
 		);
-		expect(nextConversationCleanupDeadline(timestamp, 2_000)).toBe(
+		expect(nextConversationCleanupDeadline(timestamp, 2000)).toBe(
 			timestamp + CONVERSATION_RETENTION_MS,
 		);
 		expect(normalizeConversationCleanupScheduleTime(12_345)).toBe(12_000);

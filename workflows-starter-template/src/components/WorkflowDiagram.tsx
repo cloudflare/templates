@@ -7,7 +7,7 @@ const NODE_WIDTH = 270;
 const VERTICAL_GAP = 100;
 
 interface WorkflowDiagramProps {
-	steps: StepDefinition[];
+	steps: Array<StepDefinition>;
 	stepStatuses: Record<string, StepStatus>;
 	currentStep: string | null;
 	instanceId: string | null;
@@ -47,7 +47,9 @@ export function WorkflowDiagram({
 	}, []);
 
 	const handleApprove = async (approved: boolean) => {
-		if (!instanceId) return;
+		if (!instanceId) {
+			return;
+		}
 
 		try {
 			await fetch(`/api/workflow/event/${instanceId}`, {
@@ -101,7 +103,7 @@ export function WorkflowDiagram({
 			edges.push({
 				from: prevId,
 				to: step.id,
-				fromPos: nodes.find((n) => n.id === prevId)!.position,
+				fromPos: { x: centerX, y: currentY - VERTICAL_GAP },
 				toPos: { x: centerX, y: currentY },
 			});
 
@@ -118,7 +120,7 @@ export function WorkflowDiagram({
 		edges.push({
 			from: prevId,
 			to: "end",
-			fromPos: nodes.find((n) => n.id === prevId)!.position,
+			fromPos: { x: centerX, y: currentY - VERTICAL_GAP },
 			toPos: { x: centerX, y: currentY },
 		});
 
@@ -199,6 +201,7 @@ export function WorkflowDiagram({
 								}}
 							>
 								<button
+									type="button"
 									onClick={canClick ? onStartWorkflow : undefined}
 									disabled={!canClick}
 									className={`backdrop-blur-xl bg-neutral-900/90 dark:bg-neutral-700/90 text-white rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-wide shadow-lg shadow-black/20 transition-all ${
@@ -234,7 +237,10 @@ export function WorkflowDiagram({
 						);
 					}
 
-					const step = node.step!;
+					const step = node.step;
+					if (!step) {
+						return null;
+					}
 					const status = stepStatuses[step.name] || "pending";
 					const isRunning = currentStep === step.name;
 
@@ -350,7 +356,10 @@ export function WorkflowDiagram({
 
 				{nodes.map((node) => {
 					if (node.type === "step") {
-						const step = node.step!;
+						const step = node.step;
+						if (!step) {
+							return null;
+						}
 						const status = stepStatuses[step.name] || "pending";
 						const showApprovalButton =
 							status === "waiting" && step.id === "wait-for-approval";
@@ -370,7 +379,10 @@ export function WorkflowDiagram({
 									<div className="absolute left-1/2 -translate-x-1/2 -top-[5px] w-3 h-3 backdrop-blur-xl bg-neutral-900/90 dark:bg-neutral-700/90 rotate-45" />
 
 									<button
-										onClick={() => handleApprove(true)}
+										type="button"
+										onClick={() => {
+											void handleApprove(true);
+										}}
 										className="relative px-4 py-2 backdrop-blur-xl bg-neutral-900/90 dark:bg-neutral-700/90 hover:bg-neutral-700 text-white text-xs font-medium rounded-lg transition-all shadow-xl whitespace-nowrap"
 									>
 										Approve

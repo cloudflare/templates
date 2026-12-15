@@ -22,7 +22,7 @@ export class WorkflowStatusDO extends DurableObject {
 		this.workflowStatus = "running";
 
 		// Load state from durable storage to survive hibernation/eviction
-		ctx.blockConcurrencyWhile(async () => {
+		void ctx.blockConcurrencyWhile(async () => {
 			const storedStatuses =
 				await ctx.storage.get<Record<string, string>>("stepStatuses");
 			const storedCurrent = await ctx.storage.get<string | null>("currentStep");

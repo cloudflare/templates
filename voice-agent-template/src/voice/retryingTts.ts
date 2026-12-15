@@ -31,11 +31,17 @@ export class RetryingTts implements TTSProvider {
 			try {
 				const audio = await this.provider.synthesize(text, signal);
 				signal?.throwIfAborted();
-				if (audio !== null && audio.byteLength > 0) return audio;
+				if (audio !== null && audio.byteLength > 0) {
+					return audio;
+				}
 				failureKind = "empty_audio";
 			} catch (error) {
-				if (signal?.aborted) signal.throwIfAborted();
-				if (isAbortError(error)) throw error;
+				if (signal?.aborted) {
+					signal.throwIfAborted();
+				}
+				if (isAbortError(error)) {
+					throw error;
+				}
 				failureKind = "exception";
 				lastError = error;
 			}

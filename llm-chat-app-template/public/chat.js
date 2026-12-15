@@ -11,7 +11,7 @@ const sendButton = document.getElementById("send-button");
 const typingIndicator = document.getElementById("typing-indicator");
 
 // Chat state
-let chatHistory = [
+const chatHistory = [
 	{
 		role: "assistant",
 		content:
@@ -27,15 +27,17 @@ userInput.addEventListener("input", function () {
 });
 
 // Send message on Enter (without Shift)
-userInput.addEventListener("keydown", function (e) {
+userInput.addEventListener("keydown", (e) => {
 	if (e.key === "Enter" && !e.shiftKey) {
 		e.preventDefault();
-		sendMessage();
+		void sendMessage();
 	}
 });
 
 // Send button click handler
-sendButton.addEventListener("click", sendMessage);
+sendButton.addEventListener("click", () => {
+	void sendMessage();
+});
 
 /**
  * Sends a message to the chat API and processes the response
@@ -44,7 +46,9 @@ async function sendMessage() {
 	const message = userInput.value.trim();
 
 	// Don't send empty messages
-	if (message === "" || isProcessing) return;
+	if (message === "" || isProcessing) {
+		return;
+	}
 
 	// Disable input while processing
 	isProcessing = true;
@@ -69,7 +73,7 @@ async function sendMessage() {
 		const assistantMessageEl = document.createElement("div");
 		assistantMessageEl.className = "message assistant-message";
 		assistantMessageEl.innerHTML = "<p></p>";
-		chatMessages.appendChild(assistantMessageEl);
+		chatMessages.append(assistantMessageEl);
 		const assistantTextEl = assistantMessageEl.querySelector("p");
 
 		// Scroll to bottom
@@ -131,8 +135,8 @@ async function sendMessage() {
 							responseText += content;
 							flushAssistantText();
 						}
-					} catch (e) {
-						console.error("Error parsing SSE data as JSON:", e, data);
+					} catch (error) {
+						console.error("Error parsing SSE data as JSON:", error, data);
 					}
 				}
 				break;
@@ -164,8 +168,8 @@ async function sendMessage() {
 						responseText += content;
 						flushAssistantText();
 					}
-				} catch (e) {
-					console.error("Error parsing SSE data as JSON:", e, data);
+				} catch (error) {
+					console.error("Error parsing SSE data as JSON:", error, data);
 				}
 			}
 			if (sawDone) {
@@ -202,14 +206,14 @@ function addMessageToChat(role, content) {
 	const messageEl = document.createElement("div");
 	messageEl.className = `message ${role}-message`;
 	messageEl.innerHTML = `<p>${content}</p>`;
-	chatMessages.appendChild(messageEl);
+	chatMessages.append(messageEl);
 
 	// Scroll to bottom
 	chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
 function consumeSseEvents(buffer) {
-	let normalized = buffer.replace(/\r/g, "");
+	let normalized = buffer.replaceAll("\r", "");
 	const events = [];
 	let eventEndIndex;
 	while ((eventEndIndex = normalized.indexOf("\n\n")) !== -1) {
@@ -223,7 +227,9 @@ function consumeSseEvents(buffer) {
 				dataLines.push(line.slice("data:".length).trimStart());
 			}
 		}
-		if (dataLines.length === 0) continue;
+		if (dataLines.length === 0) {
+			continue;
+		}
 		events.push(dataLines.join("\n"));
 	}
 	return { events, buffer: normalized };

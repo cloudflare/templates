@@ -1,4 +1,5 @@
-import { tool, type ToolExecutionOptions } from "ai";
+import { tool } from "ai";
+import type { ToolExecutionOptions } from "ai";
 import { z } from "zod";
 import {
 	CLOUDFLARE_DOCS_ATTEMPT_TIMEOUT_MS,
@@ -7,8 +8,10 @@ import {
 	TOOL_RESULT_MAX_CHARS,
 	resolveDocsTools,
 	waitForDocsTools,
-	type CloudflareDocsAttemptEvent,
-	type DocsToolRuntime,
+} from "../src/voice/docsTools";
+import type {
+	CloudflareDocsAttemptEvent,
+	DocsToolRuntime,
 } from "../src/voice/docsTools";
 import {
 	afterEach,
@@ -48,7 +51,9 @@ function executeDocsTool(
 	signal?: AbortSignal,
 ): Promise<unknown> {
 	const execute = docsRuntime.tools[CLOUDFLARE_DOCS_TOOL_KEY]?.execute;
-	if (typeof execute !== "function") throw new Error("Docs tool missing");
+	if (typeof execute !== "function") {
+		throw new Error("Docs tool missing");
+	}
 	return Promise.resolve(
 		execute(
 			{},
@@ -121,8 +126,8 @@ describe("Cloudflare Docs MCP tool", () => {
 	});
 
 	it("times out each attempt and degrades after the second", async () => {
-		const events: CloudflareDocsAttemptEvent[] = [];
-		const pending = () => new Promise<never>(() => undefined);
+		const events: Array<CloudflareDocsAttemptEvent> = [];
+		const pending = vi.fn(() => new Promise<never>(() => {}));
 		const result = executeDocsTool(
 			runtime(pending, (event) => events.push(event)),
 		);
@@ -136,7 +141,7 @@ describe("Cloudflare Docs MCP tool", () => {
 	});
 
 	it("reports readiness timeout and cancellation", async () => {
-		const pending = new Promise<void>(() => undefined);
+		const pending = new Promise<void>(() => {});
 		const timeout = waitForDocsTools(pending, 50, new AbortController().signal);
 		await vi.advanceTimersByTimeAsync(50);
 		await expect(timeout).resolves.toBe("timeout");
