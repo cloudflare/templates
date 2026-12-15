@@ -11,17 +11,40 @@ interface Surface {
 interface SiteInfo {
 	site: { name: string; description: string; origin: string };
 	webBotAuthEnabled: boolean;
-	surfaces: Surface[];
+	surfaces: Array<Surface>;
 }
 
 interface Resource {
 	slug: string;
 	title: string;
 	summary: string;
-	topics: string[];
+	topics: Array<string>;
 	category: string | null;
 }
 
+function isSiteInfo(value: unknown): value is SiteInfo {
+	return (
+		!!value &&
+		typeof value === "object" &&
+		"site" in value &&
+		!!value.site &&
+		typeof value.site === "object" &&
+		"surfaces" in value &&
+		Array.isArray(value.surfaces)
+	);
+}
+function isResource(value: unknown): value is Resource {
+	return (
+		!!value &&
+		typeof value === "object" &&
+		"slug" in value &&
+		typeof value.slug === "string" &&
+		"title" in value &&
+		typeof value.title === "string" &&
+		"topics" in value &&
+		Array.isArray(value.topics)
+	);
+}
 function useSiteInfo() {
 	const [info, setInfo] = useState<SiteInfo | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -35,7 +58,11 @@ function useSiteInfo() {
 						`/api/site returned ${response.status} ${response.statusText}`.trim(),
 					);
 				}
-				setInfo(await response.json());
+				const info: unknown = await response.json();
+				if (!isSiteInfo(info)) {
+					throw new Error("Invalid /api/site response");
+				}
+				setInfo(info);
 				setError(null);
 			} catch (error) {
 				setInfo(null);
@@ -78,6 +105,7 @@ function SurfacePreview({ surface }: { surface: Surface }) {
 						`${surface.path} returned invalid JSON${
 							error instanceof Error ? `: ${error.message}` : "."
 						}`,
+						{ cause: error },
 					);
 				}
 			} else {
@@ -98,11 +126,15 @@ function SurfacePreview({ surface }: { surface: Surface }) {
 	function toggle() {
 		const next = !open;
 		setOpen(next);
-		if (next && !body) load();
+		if (next && !body) {
+			void load();
+		}
 	}
 
 	async function copy() {
-		if (!body) return;
+		if (!body) {
+			return;
+		}
 		await navigator.clipboard.writeText(body);
 		setCopied(true);
 		setTimeout(() => setCopied(false), 1500);
@@ -119,7 +151,9 @@ function SurfacePreview({ surface }: { surface: Surface }) {
 					<a href={surface.path} target="_blank" rel="noreferrer">
 						Open ↗
 					</a>
-					<button onClick={toggle}>{open ? "Hide" : "Preview"}</button>
+					<button type="button" onClick={toggle}>
+						{open ? "Hide" : "Preview"}
+					</button>
 				</div>
 			</div>
 			{open && (
@@ -134,7 +168,13 @@ function SurfacePreview({ surface }: { surface: Surface }) {
 						</div>
 					) : (
 						<>
-							<button className="copy" onClick={copy}>
+							<button
+								type="button"
+								className="copy"
+								onClick={() => {
+									copy().catch(() => setError("Could not copy to clipboard."));
+								}}
+							>
 								{copied ? "Copied" : "Copy"}
 							</button>
 							<pre>{body}</pre>
@@ -148,7 +188,7 @@ function SurfacePreview({ surface }: { surface: Surface }) {
 
 export default function App() {
 	const { info, loading: siteLoading, error: siteError } = useSiteInfo();
-	const [resources, setResources] = useState<Resource[]>([]);
+	const [resources, setResources] = useState<Array<Resource>>([]);
 	const [resourcesLoading, setResourcesLoading] = useState(true);
 	const [resourcesError, setResourcesError] = useState<string | null>(null);
 
@@ -161,7 +201,16 @@ export default function App() {
 						`/api/resources returned ${response.status} ${response.statusText}`.trim(),
 					);
 				}
-				const data = await response.json();
+				const data: unknown = await response.json();
+				if (
+					!data ||
+					typeof data !== "object" ||
+					!("resources" in data) ||
+					!Array.isArray(data.resources) ||
+					!data.resources.every(isResource)
+				) {
+					throw new Error("Invalid /api/resources response");
+				}
 				setResources(data.resources ?? []);
 				setResourcesError(null);
 			} catch (error) {

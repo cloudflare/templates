@@ -51,7 +51,9 @@ function highlightSyntax(line: string): JSX.Element {
 	return (
 		<>
 			{tokens.map((token, i) => {
-				if (!token) return null;
+				if (!token) {
+					return null;
+				}
 
 				// Keywords
 				if (
@@ -117,6 +119,7 @@ export function CodeDisplay({
 						</span>
 					</div>
 					<button
+						type="button"
 						onClick={isIdle ? onStartWorkflow : undefined}
 						disabled={!isIdle}
 						className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
@@ -141,9 +144,9 @@ export function CodeDisplay({
 
 							// Determine if this is first or last highlighted line for rounded corners
 							const isFirstHighlighted =
-								isHighlighted && lineNum === highlightRange![0];
+								isHighlighted && lineNum === highlightRange[0];
 							const isLastHighlighted =
-								isHighlighted && lineNum === highlightRange![1];
+								isHighlighted && lineNum === highlightRange[1];
 
 							return (
 								<div
@@ -163,9 +166,7 @@ export function CodeDisplay({
 									}`}
 								>
 									<span
-										className={`whitespace-pre ${
-											isHighlighted ? "font-medium" : ""
-										}`}
+										className={`whitespace-pre ${isHighlighted ? "font-medium" : ""}`}
 									>
 										{highlightSyntax(line || " ")}
 									</span>

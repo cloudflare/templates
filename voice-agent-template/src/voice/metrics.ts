@@ -355,7 +355,9 @@ export function createVoiceTextStreamFinalizer(
 ) => void {
 	let finalized = false;
 	return (outcome, summary) => {
-		if (finalized) return;
+		if (finalized) {
+			return;
+		}
 		finalized = true;
 		logVoiceMetric(context, {
 			event: "voice_agent_text_stream_completed",
@@ -374,7 +376,9 @@ export function logVoiceMetric(
 ): void {
 	try {
 		const previousSequence = flowSequences.get(context);
-		if (previousSequence === undefined) return;
+		if (previousSequence === undefined) {
+			return;
+		}
 		const flowSequence = previousSequence + 1;
 		logger
 			.withFields({

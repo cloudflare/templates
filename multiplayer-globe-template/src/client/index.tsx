@@ -8,6 +8,29 @@ import usePartySocket from "partysocket/react";
 // The type of messages we'll be receiving from the server
 import type { OutgoingMessage } from "../shared";
 
+function isMarkerMessage(message: unknown): message is OutgoingMessage {
+	if (!message || typeof message !== "object" || !("type" in message)) {
+		return false;
+	}
+	if (message.type === "remove-marker") {
+		return "id" in message && typeof message.id === "string";
+	}
+	if (message.type !== "add-marker" || !("position" in message)) {
+		return false;
+	}
+	const { position } = message;
+	return (
+		position !== null &&
+		typeof position === "object" &&
+		"id" in position &&
+		typeof position.id === "string" &&
+		"lat" in position &&
+		typeof position.lat === "number" &&
+		"lng" in position &&
+		typeof position.lng === "number"
+	);
+}
+
 function App() {
 	// A reference to the canvas element where we'll render the globe
 	const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -31,7 +54,13 @@ function App() {
 		room: "default",
 		party: "globe",
 		onMessage(evt) {
-			const message = JSON.parse(evt.data as string) as OutgoingMessage;
+			if (typeof evt.data !== "string") {
+				return;
+			}
+			const message: unknown = JSON.parse(evt.data);
+			if (!isMarkerMessage(message)) {
+				return;
+			}
 			if (message.type === "add-marker") {
 				// Add the marker to our map
 				positions.current.set(message.position.id, {
@@ -50,7 +79,9 @@ function App() {
 	});
 
 	useEffect(() => {
-		if (!canvasRef.current) return;
+		if (!canvasRef.current) {
+			return;
+		}
 
 		// The angle of rotation of the globe
 		// We'll update this on every frame to make the globe spin
@@ -64,7 +95,7 @@ function App() {
 			theta: 0,
 			dark: 1,
 			diffuse: 0.8,
-			mapSamples: 16000,
+			mapSamples: 16_000,
 			mapBrightness: 6,
 			baseColor: [0.3, 0.3, 0.3],
 			markerColor: [0.8, 0.1, 0.1],
@@ -91,7 +122,7 @@ function App() {
 
 	return (
 		<div className="App">
-			<h1>Where's everyone at?</h1>
+			<h1>Where&apos;s everyone at?</h1>
 			{counter !== 0 ? (
 				<p>
 					<b>{counter}</b> {counter === 1 ? "person" : "people"} connected.

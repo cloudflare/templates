@@ -9,40 +9,30 @@
  * 5. Tests access with the cookie (no payment needed)
  */
 
-import { type Address } from "viem";
+import { setTimeout } from "node:timers/promises";
+import { isHex } from "viem";
+import type { PaymentRequirements } from "x402/types";
 import { privateKeyToAccount } from "viem/accounts";
 import { createPaymentHeader } from "x402/client";
 
 // Configuration
 const SERVER_URL = process.env.SERVER_URL || "http://localhost:8787";
-const PRIVATE_KEY = process.env.PRIVATE_KEY as `0x${string}`;
-
-if (!PRIVATE_KEY) {
-	console.error("❌ Error: PRIVATE_KEY environment variable is required");
-	console.log("\nUsage:");
-	console.log("  PRIVATE_KEY=0x... npm run test:client");
-	process.exit(1);
-}
-
-interface PaymentRequirement {
-	scheme: string;
-	network: string;
-	maxAmountRequired: string;
-	resource: string;
-	description: string;
-	mimeType: string;
-	maxTimeoutSeconds: number;
-	payTo: Address;
-	asset: string;
-}
+const PRIVATE_KEY = process.env.PRIVATE_KEY;
 
 interface X402Response {
 	error: string;
-	accepts: PaymentRequirement[];
+	accepts: Array<PaymentRequirements>;
 	x402Version: number;
 }
 
 async function main() {
+	if (!isHex(PRIVATE_KEY)) {
+		console.error("❌ Error: PRIVATE_KEY must be set to a hex value");
+		console.log("\nUsage:");
+		console.log("  PRIVATE_KEY=0x... npm run test:client");
+		process.exit(1);
+	}
+
 	console.log("🧪 Testing x402 Payment Flow\n");
 	console.log(`Server: ${SERVER_URL}`);
 	console.log(`Network: Base Sepolia (testnet)\n`);
@@ -59,7 +49,7 @@ async function main() {
 	const paymentInfo: X402Response = await initialResponse.json();
 	console.log("✅ Received 402 Payment Required");
 	console.log(
-		`   Payment needed: ${paymentInfo.accepts[0]?.maxAmountRequired}`
+		`   Payment needed: ${paymentInfo.accepts[0]?.maxAmountRequired}`,
 	);
 	console.log(`   Description: ${paymentInfo.accepts[0]?.description}\n`);
 
@@ -79,7 +69,7 @@ async function main() {
 	const paymentHeader = await createPaymentHeader(
 		account,
 		paymentInfo.x402Version,
-		requirement as Parameters<typeof createPaymentHeader>[2]
+		requirement,
 	);
 
 	console.log("✅ Payment signed");
@@ -126,7 +116,7 @@ async function main() {
 	console.log("🍪 Step 4: Testing cookie authentication...");
 	console.log(`   Cookie: auth_token=${authToken}`);
 	console.log("   Waiting 2 seconds...");
-	await new Promise((resolve) => setTimeout(resolve, 2000));
+	await setTimeout(2000);
 
 	const cookieResponse = await fetch(`${SERVER_URL}/premium`, {
 		headers: {
@@ -154,7 +144,7 @@ async function main() {
 }
 
 // Run the test
-main().catch((error) => {
+main().catch((error: unknown) => {
 	console.error("\n❌ Test failed:");
 	console.error(error);
 	process.exit(1);

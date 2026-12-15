@@ -1,10 +1,21 @@
-export type Params = {
-	query?: string;
-	site?: string | string[];
-	generate_mode?: "list" | "summarize" | "generate" | "none";
-	streaming?: "true" | "false";
-	prev?: string[];
-	last_ans?: { title: string; url: string }[];
+import { z } from "zod";
+
+export const generateMode = z.enum(["list", "summarize", "generate", "none"]);
+
+// Query strings and forms send prev as text; JSON may supply the array directly.
+export const askParams = z.object({
+	query: z.string().optional().catch(undefined),
+	generate_mode: generateMode.optional().catch(undefined),
+	streaming: z.enum(["true", "false"]).optional().catch(undefined),
+	prev: z
+		.union([z.string(), z.array(z.string())])
+		.optional()
+		.catch(undefined),
+});
+
+export type Params = z.infer<typeof askParams> & {
+	site?: string | Array<string>;
+	last_ans?: Array<{ title: string; url: string }>;
 	item_to_remember?: string;
 	model?: string;
 	oauth_id?: string;
@@ -33,15 +44,15 @@ export type MessageResponse = {
 	query_id?: string;
 	api_version?: string;
 	decontextualized_query?: string;
-	original_query?: string | string[];
+	original_query?: string | Array<string>;
 	message?: string;
 	license?: string;
 	content?: string;
-	results?: any[];
+	results?: ResultBatch["results"];
 	answer?: string;
-	items?: any[];
+	items?: Array<unknown>;
 	html?: string;
-	locations?: { title: string; address: string }[];
+	locations?: Array<{ title: string; address: string }>;
 };
 
 export type LicenseMessage = {
@@ -57,29 +68,28 @@ export type DataRetention = {
 
 export type ResultBatch = {
 	message_type: "result_batch";
-	results: {
+	results: Array<{
 		url?: string;
 		name?: string;
 		site?: string;
 		siteUrl?: string;
 		score?: number;
 		description?: string;
-		schema_object?: any;
+		schema_object?: {
+			"@context": string;
+			"@type": string;
+			"@id": string;
+			name: string;
+			brand: { "@type": string; name: string };
+			description: string;
+			image?: unknown;
+		};
 		ranking_type?: string;
-	}[];
+	}>;
 	query_id?: string;
 };
 export type ResultMap = {
 	message_type: "results_map";
-	results: {
-		url?: string;
-		name?: string;
-		site?: string;
-		siteUrl?: string;
-		score?: number;
-		description?: string;
-		schema_object?: any;
-		ranking_type?: string;
-	}[];
+	results: ResultBatch["results"];
 	query_id?: string;
 };

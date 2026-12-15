@@ -28,7 +28,7 @@ type AssetManifest = Record<string, { hash: string; size: number }>;
 
 interface AssetsUploadSessionResult {
 	jwt: string;
-	buckets?: string[][];
+	buckets?: Array<Array<string>>;
 }
 
 interface CloudflareApiResponse<T> {
@@ -61,7 +61,7 @@ export async function GetScriptsInDispatchNamespace(env: Env) {
 
 	type ScriptRecord = { id: string; modified_on: string; created_on: string };
 
-	const data = await readCloudflareResponse<ScriptRecord[]>(
+	const data = await readCloudflareResponse<Array<ScriptRecord>>(
 		response,
 		"Could not list scripts in dispatch namespace",
 	);
@@ -94,7 +94,9 @@ export async function DeleteScriptInDispatchNamespace(
 	});
 
 	// 404 means the Worker was already removed -- not an error.
-	if (response.status === 404) return;
+	if (response.status === 404) {
+		return;
+	}
 
 	if (!response.ok) {
 		await readCloudflareResponse(response, "Could not delete site Worker");
@@ -112,7 +114,7 @@ export async function DeleteScriptInDispatchNamespace(
 export async function PutStaticSiteInDispatchNamespace(
 	env: Env,
 	scriptName: string,
-	assets: UploadedAsset[],
+	assets: Array<UploadedAsset>,
 ): Promise<DeployResult> {
 	if (assets.length === 0) {
 		throw new Error("Upload must include at least one file");
@@ -161,9 +163,9 @@ export async function PutStaticSiteInDispatchNamespace(
 
 // ── Asset normalization ──────────────────────────────────────────────────────
 
-function normalizeAssets(assets: UploadedAsset[]): UploadedAsset[] {
+function normalizeAssets(assets: Array<UploadedAsset>): Array<UploadedAsset> {
 	const seen = new Set<string>();
-	const normalized: UploadedAsset[] = [];
+	const normalized: Array<UploadedAsset> = [];
 
 	for (const asset of assets) {
 		const path = normalizeAssetPath(asset.path);
@@ -192,7 +194,7 @@ function normalizeAssets(assets: UploadedAsset[]): UploadedAsset[] {
 }
 
 function normalizeAssetPath(path: string): string {
-	const withoutBackslashes = path.replace(/\\/g, "/");
+	const withoutBackslashes = path.replaceAll("\\", "/");
 	const stripped = withoutBackslashes.replace(/^\/+/, "").replace(/^\.\//, "");
 	const parts = stripped.split("/").filter((part) => part && part !== ".");
 
@@ -203,7 +205,7 @@ function normalizeAssetPath(path: string): string {
 
 async function buildAssetManifest(
 	scriptName: string,
-	assets: UploadedAsset[],
+	assets: Array<UploadedAsset>,
 ): Promise<AssetManifest> {
 	const manifest: AssetManifest = {};
 
@@ -276,7 +278,7 @@ async function createAssetsUploadSession(
 
 async function uploadAssetBucket(
 	env: Env,
-	bucket: string[],
+	bucket: Array<string>,
 	assetsByHash: Map<string, UploadedAsset>,
 	uploadJwt: string,
 ): Promise<string> {
@@ -381,13 +383,13 @@ async function readCloudflareResponse<T>(
 	response: Response,
 	context: string,
 ): Promise<CloudflareApiResponse<T>> {
-	const text = await response.text();
-
-	let data: CloudflareApiResponse<T> | null = null;
+	const fallback = response.clone();
+	let data: CloudflareApiResponse<T>;
 
 	try {
-		data = JSON.parse(text) as CloudflareApiResponse<T>;
+		data = await response.json<CloudflareApiResponse<T>>();
 	} catch {
+		const text = await fallback.text();
 		throw new Error(`${context}: ${response.status} ${text.slice(0, 300)}`);
 	}
 
@@ -402,7 +404,7 @@ async function readCloudflareResponse<T>(
 
 function bytesToBase64(bytes: Uint8Array): string {
 	let binary = "";
-	const chunkSize = 0x8000;
+	const chunkSize = 0x80_00;
 
 	for (let i = 0; i < bytes.length; i += chunkSize) {
 		binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));

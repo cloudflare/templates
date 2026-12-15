@@ -1,6 +1,23 @@
 import { env, createMessageBatch } from "cloudflare:test";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import worker, { type CloudflareEvent } from "../src/index";
+import {
+	describe,
+	it,
+	expect,
+	vi,
+	beforeEach,
+	afterEach,
+} from "vite-plus/test";
+import worker from "../src/index";
+import type { CloudflareEvent, Env as Bindings } from "../src/types";
+
+declare global {
+	namespace Cloudflare {
+		interface Env {
+			SLACK_WEBHOOK_URL: Bindings["SLACK_WEBHOOK_URL"];
+			CLOUDFLARE_API_TOKEN: Bindings["CLOUDFLARE_API_TOKEN"];
+		}
+	}
+}
 import { extractBuildError } from "../src/helpers";
 
 // =============================================================================
@@ -79,9 +96,7 @@ function createMockEvent(
 	};
 }
 
-function createQueueMessage(
-	event: CloudflareEvent,
-): ServiceBindingQueueMessage<CloudflareEvent> {
+function createQueueMessage(event: CloudflareEvent) {
 	return {
 		id: crypto.randomUUID(),
 		timestamp: new Date(),
@@ -97,7 +112,12 @@ function createQueueMessage(
 describe("Workers Builds Notifications", () => {
 	const originalFetch = globalThis.fetch;
 	let fetchCalls: Array<{ url: string; init?: RequestInit }>;
-	let slackPayloads: any[];
+	let slackPayloads: Array<{
+		blocks: Array<{
+			text: { text: string };
+			accessory: { text: { text: string }; url: string };
+		}>;
+	}>;
 
 	beforeEach(() => {
 		fetchCalls = [];
@@ -120,8 +140,8 @@ describe("Workers Builds Notifications", () => {
 			fetchCalls.push({ url, init });
 
 			// Capture Slack payloads for assertions
-			if (url.includes("hooks.slack.com") && init?.body) {
-				slackPayloads.push(JSON.parse(init.body as string));
+			if (url.includes("hooks.slack.com") && typeof init?.body === "string") {
+				slackPayloads.push(JSON.parse(init.body));
 			}
 
 			return handler(url, init);
@@ -295,11 +315,11 @@ describe("Workers Builds Notifications", () => {
 			expect(payload.blocks[0].text.text).toContain("Build Failed");
 
 			// Should have error in code block
-			const errorBlock = payload.blocks.find((b: any) =>
+			const errorBlock = payload.blocks.find((b) =>
 				b.text?.text?.includes("```"),
 			);
 			expect(errorBlock).toBeDefined();
-			expect(errorBlock.text.text).toContain("ERROR");
+			expect(errorBlock?.text.text).toContain("ERROR");
 		});
 
 		it("should extract first error from logs, not last", async () => {
@@ -340,10 +360,10 @@ describe("Workers Builds Notifications", () => {
 
 			await worker.queue(batch, env);
 
-			const errorBlock = slackPayloads[0].blocks.find((b: any) =>
+			const errorBlock = slackPayloads[0].blocks.find((b) =>
 				b.text?.text?.includes("```"),
 			);
-			expect(errorBlock.text.text).toContain("First error");
+			expect(errorBlock?.text.text).toContain("First error");
 		});
 
 		it("should include View Logs button with dashboard URL", async () => {
@@ -463,7 +483,7 @@ describe("Workers Builds Notifications", () => {
 			const envWithoutSlack = { ...env, SLACK_WEBHOOK_URL: "" };
 
 			// Should not throw
-			await worker.queue(batch, envWithoutSlack as typeof env);
+			await worker.queue(batch, envWithoutSlack);
 		});
 
 		it("should handle API errors gracefully and still send notification", async () => {
@@ -595,7 +615,7 @@ describe("Workers Builds Notifications", () => {
 			const batch = createMessageBatch("builds-event-subscriptions", messages);
 
 			const envWithoutToken = { ...env, CLOUDFLARE_API_TOKEN: "" };
-			await worker.queue(batch, envWithoutToken as typeof env);
+			await worker.queue(batch, envWithoutToken);
 
 			// Should still send notification without API token
 			expect(slackPayloads).toHaveLength(1);

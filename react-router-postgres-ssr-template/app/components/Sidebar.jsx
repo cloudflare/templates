@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router";
 
+/** @param {{ genres?: { name: string; count: number }[]; counts?: boolean }} props */
 function Sidebar({ genres = [], counts }) {
 	const params = useParams();
 	const { genreId } = params;

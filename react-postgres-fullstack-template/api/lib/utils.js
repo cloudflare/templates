@@ -14,10 +14,10 @@ export async function selectDataSource(c, dbLogic, mockLogic) {
 
 		// Use database if available
 		return await dbLogic(c);
-	} catch (e) {
-		console.error("API Error:", e);
+	} catch (error) {
+		console.error("API Error:", error);
 		return Response.json(
-			{ error: e instanceof Error ? e.message : e },
+			{ error: error instanceof Error ? error.message : error },
 			{ status: 500 },
 		);
 	}
@@ -34,7 +34,7 @@ export const bookRelatedMockUtils = {
 	 * @returns {Response} Mock API response
 	 */
 	getRelatedBookData: async (c, bookId) => {
-		const bookIdNum = parseInt(bookId, 10);
+		const bookIdNum = Number.parseInt(bookId, 10);
 		const book = c.env.MOCK_DATA.find((book) => book.id === bookIdNum);
 
 		if (!book) {
@@ -68,8 +68,8 @@ export const bookRelatedMockUtils = {
 			.sort((a, b) => b.count - a.count);
 
 		return Response.json({
-			bookId: bookId,
-			bookGenre: bookGenre,
+			bookId,
+			bookGenre,
 			relatedBooks,
 			recentRecommendations: recentBooks,
 			genreStats: genreCounts,
@@ -131,7 +131,7 @@ export const booksMockUtils = {
 	 * @returns {Response} Mock API response
 	 */
 	getBookDetail: async (c, bookId) => {
-		const bookIdNum = parseInt(bookId, 10);
+		const bookIdNum = Number.parseInt(bookId, 10);
 		const book = c.env.MOCK_DATA.find((book) => book.id === bookIdNum);
 
 		if (!book) {

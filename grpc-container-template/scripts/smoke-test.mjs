@@ -8,14 +8,16 @@ const CLIENT_TIMEOUT_MS = 120_000;
 const SERVER_TIMEOUT_MS = 60_000;
 
 function delay(milliseconds) {
-	return new Promise((resolve) => setTimeout(resolve, milliseconds));
+	return new Promise((resolve) => {
+		setTimeout(resolve, milliseconds);
+	});
 }
 
 function canConnect(host, port) {
 	return new Promise((resolve) => {
 		const socket = createConnection({ host, port });
 
-		socket.setTimeout(1_000);
+		socket.setTimeout(1000);
 		socket.once("connect", () => {
 			socket.destroy();
 			resolve(true);
@@ -110,9 +112,13 @@ async function stopProcessTree(child) {
 		const taskkill = spawn(
 			"taskkill",
 			["/pid", String(child.pid), "/T", "/F"],
-			{ stdio: "ignore" },
+			{
+				stdio: "ignore",
+			},
 		);
-		await new Promise((resolve) => taskkill.once("exit", resolve));
+		await new Promise((resolve) => {
+			taskkill.once("exit", resolve);
+		});
 		return;
 	}
 
@@ -121,7 +127,7 @@ async function stopProcessTree(child) {
 	} catch {
 		child.kill("SIGTERM");
 	}
-	await delay(2_000);
+	await delay(2000);
 	if (child.exitCode === null && child.signalCode === null) {
 		try {
 			process.kill(-child.pid, "SIGKILL");

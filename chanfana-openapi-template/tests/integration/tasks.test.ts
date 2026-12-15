@@ -1,5 +1,5 @@
 import { SELF } from "cloudflare:test";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // Helper function to create a task and return its ID
 async function createTask(taskData: any) {
@@ -26,7 +26,10 @@ describe("Task API Integration Tests", () => {
 	describe("GET /tasks", () => {
 		it("should get an empty list of tasks", async () => {
 			const response = await SELF.fetch(`http://local.test/tasks`);
-			const body = await response.json<{ success: boolean; result: any[] }>();
+			const body = await response.json<{
+				success: boolean;
+				result: Array<any>;
+			}>();
 
 			expect(response.status).toBe(200);
 			expect(body.success).toBe(true);
@@ -43,7 +46,10 @@ describe("Task API Integration Tests", () => {
 			});
 
 			const response = await SELF.fetch(`http://local.test/tasks`);
-			const body = await response.json<{ success: boolean; result: any[] }>();
+			const body = await response.json<{
+				success: boolean;
+				result: Array<any>;
+			}>();
 
 			expect(response.status).toBe(200);
 			expect(body.success).toBe(true);
@@ -95,7 +101,10 @@ describe("Task API Integration Tests", () => {
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(invalidTaskData),
 			});
-			const body = await response.json();
+			const body = await response.json<{
+				success: boolean;
+				errors: Array<{ message: string }>;
+			}>();
 
 			expect(response.status).toBe(400);
 			expect(body.success).toBe(false);
@@ -133,7 +142,10 @@ describe("Task API Integration Tests", () => {
 			const response = await SELF.fetch(
 				`http://local.test/tasks/${nonExistentId}`,
 			);
-			const body = await response.json();
+			const body = await response.json<{
+				success: boolean;
+				errors: Array<{ message: string }>;
+			}>();
 
 			expect(response.status).toBe(404);
 			expect(body.success).toBe(false);
@@ -258,7 +270,10 @@ describe("Task API Integration Tests", () => {
 					method: "DELETE",
 				},
 			);
-			const body = await response.json();
+			const body = await response.json<{
+				success: boolean;
+				errors: Array<{ message: string }>;
+			}>();
 
 			expect(response.status).toBe(404);
 			expect(body.success).toBe(false);

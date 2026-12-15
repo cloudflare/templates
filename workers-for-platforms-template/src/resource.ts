@@ -1,7 +1,7 @@
 // Copyright (c) 2022 Cloudflare, Inc.
 // Licensed under the APACHE LICENSE, VERSION 2.0 license found in the LICENSE file or at http://www.apache.org/licenses/LICENSE-2.0
 
-import { Env } from "./env";
+import type { Env } from "./env";
 
 const BaseURI = (env: Env) =>
 	`https://api.cloudflare.com/client/v4/accounts/${env.ACCOUNT_ID}/workers`;
@@ -18,24 +18,31 @@ const MakeHeaders = (env: Env): Record<string, string> => {
 };
 
 // Debug helper to check env vars
-export function checkEnvConfig(env: Env): { ok: boolean; missing: string[] } {
-	const missing: string[] = [];
-	if (!env.ACCOUNT_ID) missing.push("ACCOUNT_ID");
-	if (!env.DISPATCH_NAMESPACE_API_TOKEN)
+export function checkEnvConfig(env: Env): {
+	ok: boolean;
+	missing: Array<string>;
+} {
+	const missing: Array<string> = [];
+	if (!env.ACCOUNT_ID) {
+		missing.push("ACCOUNT_ID");
+	}
+	if (!env.DISPATCH_NAMESPACE_API_TOKEN) {
 		missing.push("DISPATCH_NAMESPACE_API_TOKEN");
-	if (!env.DISPATCH_NAMESPACE_NAME) missing.push("DISPATCH_NAMESPACE_NAME");
+	}
+	if (!env.DISPATCH_NAMESPACE_NAME) {
+		missing.push("DISPATCH_NAMESPACE_NAME");
+	}
 	return { ok: missing.length === 0, missing };
 }
 
 export async function GetScriptsInDispatchNamespace(env: Env) {
-	const data = (await (
-		await fetch(ScriptsURI(env), {
-			method: "GET",
-			headers: MakeHeaders(env),
-		})
-	).json()) as {
+	const response = await fetch(ScriptsURI(env), {
+		method: "GET",
+		headers: MakeHeaders(env),
+	});
+	const data = await response.json<{
 		result: Array<{ id: string; modified_on: string; created_on: string }>;
-	};
+	}>();
 	return data.result;
 }
 
@@ -100,7 +107,7 @@ async function hashContent(base64Content: string): Promise<string> {
 export async function PutScriptWithAssetsInDispatchNamespace(
 	env: Env,
 	scriptName: string,
-	assets: AssetFile[],
+	assets: Array<AssetFile>,
 ): Promise<{ success: boolean; error?: string }> {
 	const scriptFileName = `${scriptName}.mjs`;
 
@@ -129,14 +136,14 @@ export async function PutScriptWithAssetsInDispatchNamespace(
 			body: JSON.stringify({ manifest }),
 		});
 
-		const sessionData = (await sessionResponse.json()) as {
+		const sessionData = await sessionResponse.json<{
 			success: boolean;
 			result?: {
 				jwt: string;
-				buckets?: string[][];
+				buckets?: Array<Array<string>>;
 			};
 			errors?: Array<{ message: string }>;
-		};
+		}>();
 
 		if (!sessionData.success || !sessionData.result) {
 			const errorMsg =
@@ -171,11 +178,11 @@ export async function PutScriptWithAssetsInDispatchNamespace(
 					body: payload,
 				});
 
-				const uploadData = (await uploadResponse.json()) as {
+				const uploadData = await uploadResponse.json<{
 					success: boolean;
 					result?: { jwt?: string };
 					errors?: Array<{ message: string }>;
-				};
+				}>();
 
 				if (!uploadResponse.ok || !uploadData.success) {
 					const errorMsg =
@@ -243,10 +250,10 @@ export default {
 			},
 		});
 
-		const deployData = (await deployResponse.json()) as {
+		const deployData = await deployResponse.json<{
 			success: boolean;
 			errors?: Array<{ message: string }>;
-		};
+		}>();
 
 		if (!deployResponse.ok || !deployData.success) {
 			const errorMsg =

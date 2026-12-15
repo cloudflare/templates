@@ -1,5 +1,5 @@
 import type { TTSProvider } from "@cloudflare/voice";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
 	CONVERSATION_RETENTION_MS,
 	claimCall,
@@ -28,11 +28,11 @@ describe("voice lifecycle helpers", () => {
 	});
 
 	it("keeps cleanup at or before the one-hour deadline", () => {
-		const timestamp = 1_000;
+		const timestamp = 1000;
 		expect(conversationCleanupDeadline(timestamp)).toBe(
 			timestamp + CONVERSATION_RETENTION_MS,
 		);
-		expect(nextConversationCleanupDeadline(timestamp, 2_000)).toBe(
+		expect(nextConversationCleanupDeadline(timestamp, 2000)).toBe(
 			timestamp + CONVERSATION_RETENTION_MS,
 		);
 		expect(normalizeConversationCleanupScheduleTime(12_345)).toBe(12_000);
@@ -60,7 +60,9 @@ describe("retrying TTS", () => {
 		const provider = { synthesize } satisfies TTSProvider;
 		await expect(
 			new RetryingTts(provider).synthesize("hello"),
-		).rejects.toMatchObject({ name: "AbortError" });
+		).rejects.toMatchObject({
+			name: "AbortError",
+		});
 		expect(synthesize).toHaveBeenCalledTimes(1);
 	});
 });

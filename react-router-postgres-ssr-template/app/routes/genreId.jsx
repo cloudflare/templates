@@ -1,7 +1,7 @@
-import { useParams, useLoaderData } from "react-router";
 import BooksList from "../components/BooksList";
 import Breadcrumbs from "../components/Breadcrumbs";
 
+/** @param {import("./+types/genreId").Route.LoaderArgs} args */
 export async function loader({ params, request, context }) {
 	const { genreId } = params;
 	const activeGenre = genreId ? decodeURIComponent(genreId) : null;
@@ -29,8 +29,8 @@ export async function loader({ params, request, context }) {
 		};
 	} catch (error) {
 		console.error("[Genre Loader] Error in genre loader:", {
-			error: error.message,
-			stack: error.stack,
+			error: error instanceof Error ? error.message : String(error),
+			stack: error instanceof Error ? error.stack : undefined,
 			activeGenre,
 			sort,
 			requestUrl: request.url,
@@ -40,10 +40,9 @@ export async function loader({ params, request, context }) {
 	}
 }
 
-export default function GenrePage() {
-	const { genreId } = useParams();
-	const data = useLoaderData();
-	const activeGenre = genreId ? decodeURIComponent(genreId) : null;
+/** @param {import("./+types/genreId").Route.ComponentProps} props */
+export default function GenrePage({ params, loaderData: data }) {
+	const activeGenre = decodeURIComponent(params.genreId);
 
 	const breadcrumbItems = [
 		{ label: "All Books", value: null },
@@ -52,7 +51,7 @@ export default function GenrePage() {
 
 	return (
 		<>
-			<Breadcrumbs items={breadcrumbItems} onNavigate={(value) => {}} />
+			<Breadcrumbs items={breadcrumbItems} />
 
 			<div className="page-header">
 				<h1>{activeGenre} Books</h1>

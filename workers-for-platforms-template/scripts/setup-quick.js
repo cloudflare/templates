@@ -12,28 +12,36 @@
  * Uses the temporary CF_API_TOKEN from deploy flow to create permanent resources.
  */
 
-const { execSync } = require("child_process");
-const fs = require("fs");
-const path = require("path");
+const { execSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const { errorMessage } = require("./setup-utils");
+
+/** @import { ApiResponse, NamedResource } from "./setup-utils" */
 
 const PROJECT_ROOT = path.join(__dirname, "..");
 
 // Colors
-const green = "\x1b[32m";
-const yellow = "\x1b[33m";
-const blue = "\x1b[34m";
-const cyan = "\x1b[36m";
-const red = "\x1b[31m";
-const reset = "\x1b[0m";
+const green = "\u001b[32m";
+const yellow = "\u001b[33m";
+const blue = "\u001b[34m";
+const cyan = "\u001b[36m";
+const reset = "\u001b[0m";
 
+/**
+ * @param {string} color
+ * @param {string} msg
+ */
 function log(color, msg) {
 	console.log(`${color}${msg}${reset}`);
 }
 
+/** @param {string} varName */
 function getVarFromWranglerToml(varName) {
 	const configPath = path.join(PROJECT_ROOT, "wrangler.toml");
 	if (fs.existsSync(configPath)) {
-		const content = fs.readFileSync(configPath, "utf-8");
+		const content = fs.readFileSync(configPath, "utf8");
 		// Match VAR_NAME = "value" in [vars] section
 		const regex = new RegExp(`${varName}\\s*=\\s*["']([^"']*)["']`);
 		const match = content.match(regex);
@@ -44,7 +52,7 @@ function getVarFromWranglerToml(varName) {
 
 	const jsoncConfigPath = path.join(PROJECT_ROOT, "wrangler.jsonc");
 	if (fs.existsSync(jsoncConfigPath)) {
-		const content = fs.readFileSync(jsoncConfigPath, "utf-8");
+		const content = fs.readFileSync(jsoncConfigPath, "utf8");
 		const match = content.match(
 			new RegExp(`"${varName}"\\s*:\\s*["']([^"']*)["']`),
 		);
@@ -56,6 +64,18 @@ function getVarFromWranglerToml(varName) {
 	return null;
 }
 
+/**
+ * @typedef {object} QuickConfig
+ * @property {string} [accountId]
+ * @property {string} [apiToken]
+ * @property {string | null} [userApiToken]
+ * @property {string | null} [runtimeToken]
+ * @property {string | null} customDomain
+ * @property {string | null} zoneId
+ * @property {string | null} fallbackOrigin
+ */
+
+/** @returns {QuickConfig} */
 function getConfig() {
 	// Read from environment variables (set by Deploy to Cloudflare flow)
 	// CF_API_TOKEN and CF_ACCOUNT_ID are auto-provided by the deploy system
@@ -82,6 +102,7 @@ function getConfig() {
 	};
 }
 
+/** @param {string} apiToken */
 function getAuthHeaders(apiToken) {
 	return {
 		Authorization: `Bearer ${apiToken}`,
@@ -93,31 +114,40 @@ function getDispatchNamespaceFromConfig() {
 	const configPath = path.join(PROJECT_ROOT, "wrangler.toml");
 
 	if (fs.existsSync(configPath)) {
-		const content = fs.readFileSync(configPath, "utf-8");
+		const content = fs.readFileSync(configPath, "utf8");
 		const match = content.match(
 			/\[\[dispatch_namespaces\]\][\s\S]*?namespace\s*=\s*['"](.*?)['"]/,
 		);
-		if (match) return match[1];
+		if (match) {
+			return match[1];
+		}
 
 		const varMatch = content.match(
 			/DISPATCH_NAMESPACE_NAME\s*=\s*['"](.*?)['"]/,
 		);
-		if (varMatch) return varMatch[1];
+		if (varMatch) {
+			return varMatch[1];
+		}
 	}
 
 	const jsoncConfigPath = path.join(PROJECT_ROOT, "wrangler.jsonc");
 	if (fs.existsSync(jsoncConfigPath)) {
-		const content = fs.readFileSync(jsoncConfigPath, "utf-8");
+		const content = fs.readFileSync(jsoncConfigPath, "utf8");
 		const match = content.match(/"namespace"\s*:\s*"([^"]+)"/);
-		if (match) return match[1];
+		if (match) {
+			return match[1];
+		}
 
 		const varMatch = content.match(/"DISPATCH_NAMESPACE_NAME"\s*:\s*"([^"]+)"/);
-		if (varMatch) return varMatch[1];
+		if (varMatch) {
+			return varMatch[1];
+		}
 	}
 
 	return "workers-for-platforms-template";
 }
 
+/** @param {string} namespaceName */
 function ensureDispatchNamespace(namespaceName) {
 	log(blue, `📦 Ensuring dispatch namespace '${namespaceName}' exists...`);
 
@@ -128,7 +158,11 @@ function ensureDispatchNamespace(namespaceName) {
 		log(green, `✅ Created dispatch namespace '${namespaceName}'`);
 		return true;
 	} catch (error) {
-		const output = error.stdout?.toString() || error.stderr?.toString() || "";
+		const stdout =
+			error instanceof Error && "stdout" in error ? error.stdout : undefined;
+		const stderr =
+			error instanceof Error && "stderr" in error ? error.stderr : undefined;
+		const output = String(stdout ?? "") || String(stderr ?? "");
 
 		if (
 			output.includes("already exists") ||
@@ -145,12 +179,13 @@ function ensureDispatchNamespace(namespaceName) {
 
 		log(
 			yellow,
-			`⚠️  Could not create dispatch namespace: ${output || error.message}`,
+			`⚠️  Could not create dispatch namespace: ${output || errorMessage(error)}`,
 		);
 		return false;
 	}
 }
 
+/** @param {QuickConfig} config */
 async function createPermanentToken(config) {
 	if (!config.apiToken || !config.accountId) {
 		log(
@@ -169,6 +204,7 @@ async function createPermanentToken(config) {
 			"https://api.cloudflare.com/client/v4/user/tokens/permission_groups",
 			{ headers: getAuthHeaders(config.apiToken) },
 		);
+		/** @type {ApiResponse<NamedResource[]>} */
 		const permGroupsData = await permGroupsResponse.json();
 
 		if (!permGroupsData.success) {
@@ -189,6 +225,7 @@ async function createPermanentToken(config) {
 
 		// Find the permission groups we need
 		const permGroups = permGroupsData.result || [];
+		/** @param {string} name */
 		const findPermGroup = (name) => {
 			const group = permGroups.find((g) => g.name === name);
 			return group ? { id: group.id, name: group.name } : null;
@@ -253,6 +290,7 @@ async function createPermanentToken(config) {
 			},
 		);
 
+		/** @type {ApiResponse<{ id: string, value: string }>} */
 		const tokenData = await tokenResponse.json();
 
 		if (tokenResponse.ok && tokenData.success && tokenData.result?.value) {
@@ -271,11 +309,12 @@ async function createPermanentToken(config) {
 			return null;
 		}
 	} catch (error) {
-		log(yellow, `⚠️  Token creation failed: ${error.message}`);
+		log(yellow, `⚠️  Token creation failed: ${errorMessage(error)}`);
 		return null;
 	}
 }
 
+/** @param {QuickConfig} config */
 async function detectZoneId(config) {
 	if (!config.customDomain || config.customDomain === "") {
 		return null;
@@ -310,6 +349,7 @@ async function detectZoneId(config) {
 			const response = await fetch(url, {
 				headers: getAuthHeaders(tokenToUse),
 			});
+			/** @type {ApiResponse<NamedResource[]>} */
 			const data = await response.json();
 
 			if (data.success && data.result && data.result.length > 0) {
@@ -322,11 +362,12 @@ async function detectZoneId(config) {
 		log(yellow, `⚠️  Could not auto-detect zone ID for ${config.customDomain}`);
 		return null;
 	} catch (error) {
-		log(yellow, `⚠️  Zone detection failed: ${error.message}`);
+		log(yellow, `⚠️  Zone detection failed: ${errorMessage(error)}`);
 		return null;
 	}
 }
 
+/** @param {QuickConfig} config */
 function updateWranglerConfig(config) {
 	if (
 		!config.accountId &&
@@ -344,7 +385,7 @@ function updateWranglerConfig(config) {
 		return false;
 	}
 
-	let content = fs.readFileSync(wranglerPath, "utf-8");
+	let content = fs.readFileSync(wranglerPath, "utf8");
 	let modified = false;
 
 	// Add ACCOUNT_ID to vars if not present
@@ -417,11 +458,11 @@ function updateWranglerConfig(config) {
 	// Add routes if custom domain and zone ID are configured
 	if (config.customDomain && config.customDomain !== "" && config.zoneId) {
 		// Remove any existing routes section
-		content = content.replace(
+		content = content.replaceAll(
 			/\n# Routes for custom domain\nroutes = \[[\s\S]*?\]\n/g,
 			"",
 		);
-		content = content.replace(/\nroutes = \[[\s\S]*?\]\n/g, "");
+		content = content.replaceAll(/\nroutes = \[[\s\S]*?\]\n/g, "");
 
 		const routesSection = `
 # Routes for custom domain
@@ -455,13 +496,14 @@ routes = [
 	}
 
 	if (modified) {
-		fs.writeFileSync(wranglerPath, content, "utf-8");
+		fs.writeFileSync(wranglerPath, content, "utf8");
 		log(green, "✅ wrangler.toml updated");
 	}
 
 	return modified;
 }
 
+/** @param {QuickConfig} config */
 async function setWranglerSecrets(config) {
 	log(blue, "🔐 Setting secrets via wrangler...");
 
@@ -479,7 +521,7 @@ async function setWranglerSecrets(config) {
 		} catch (error) {
 			log(
 				yellow,
-				`⚠️  Could not set CLOUDFLARE_API_TOKEN secret: ${error.message}`,
+				`⚠️  Could not set CLOUDFLARE_API_TOKEN secret: ${errorMessage(error)}`,
 			);
 		}
 	}
@@ -499,7 +541,7 @@ async function setWranglerSecrets(config) {
 		} catch (error) {
 			log(
 				yellow,
-				`⚠️  Could not set DISPATCH_NAMESPACE_API_TOKEN secret: ${error.message}`,
+				`⚠️  Could not set DISPATCH_NAMESPACE_API_TOKEN secret: ${errorMessage(error)}`,
 			);
 			log(yellow, "   You may need to set it manually in the dashboard");
 		}
@@ -538,19 +580,19 @@ async function main() {
 	// Log what we found from environment
 	log(cyan, "📋 Configuration resolved:");
 	if (config.accountId) {
-		log(cyan, `   Account ID: ${config.accountId.substring(0, 8)}...`);
+		log(cyan, `   Account ID: ${config.accountId.slice(0, 8)}...`);
 	} else {
 		log(yellow, "   Account ID: (not found)");
 	}
 	if (config.apiToken) {
-		log(cyan, `   Deploy Token: ${config.apiToken.substring(0, 8)}...`);
+		log(cyan, `   Deploy Token: ${config.apiToken.slice(0, 8)}...`);
 	} else {
 		log(yellow, "   Deploy Token: (not found)");
 	}
 	if (config.userApiToken) {
 		log(
 			green,
-			`   User API Token: ${config.userApiToken.substring(0, 8)}... (will use for custom domains)`,
+			`   User API Token: ${config.userApiToken.slice(0, 8)}... (will use for custom domains)`,
 		);
 	} else if (config.customDomain) {
 		log(
@@ -635,7 +677,7 @@ async function main() {
 		}
 
 		const devVarsPath = path.join(PROJECT_ROOT, ".dev.vars");
-		fs.writeFileSync(devVarsPath, devVarsContent, "utf-8");
+		fs.writeFileSync(devVarsPath, devVarsContent, "utf8");
 		log(green, "   ✅ .dev.vars file created");
 	}
 
@@ -647,7 +689,8 @@ async function main() {
 		// Read tokens from .dev.vars (saved during build phase)
 		const devVarsPath = path.join(PROJECT_ROOT, ".dev.vars");
 		if (fs.existsSync(devVarsPath)) {
-			const devVarsContent = fs.readFileSync(devVarsPath, "utf-8");
+			const devVarsContent = fs.readFileSync(devVarsPath, "utf8");
+			/** @param {string} name */
 			const getVar = (name) => {
 				const match = devVarsContent.match(new RegExp(`${name}="([^"]*)"`));
 				return match ? match[1] : null;
@@ -667,7 +710,9 @@ async function main() {
 	console.log("");
 }
 
-main().catch((error) => {
-	console.error("Setup error:", error);
-	// Don't exit with error - let deployment continue
-});
+main().catch(
+	/** @param {unknown} error */ (error) => {
+		console.error("Setup error:", error);
+		// Don't exit with error - let deployment continue
+	},
+);

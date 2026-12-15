@@ -1,9 +1,10 @@
-import { Outlet, useLoaderData } from "react-router";
+import { Outlet } from "react-router";
 import { groupByGenre } from "../lib/utils";
 import Sidebar from "../components/Sidebar";
 import MockDataBanner from "../components/MockDataBanner";
 
-export async function loader({ request, context }) {
+/** @param {import("./+types/book-layout").Route.LoaderArgs} args */
+export async function loader({ context }) {
 	try {
 		const booksService = context?.cloudflare?.env?.BOOKS_SERVICE;
 
@@ -19,26 +20,24 @@ export async function loader({ request, context }) {
 
 		// Ensure we have books data or empty array
 		const books = data.books || [];
-		let genreGroups = [];
 
-		if (books.length > 0) {
-			genreGroups = groupByGenre(books);
-		} else {
+		if (books.length === 0) {
 			console.warn("[Book Layout Loader] No books data available from service");
 		}
 
 		return {
-			genres: genreGroups,
+			genres: groupByGenre(books),
 			dataSource: data.source,
 		};
-	} catch (error) {
+	} catch {
 		// Return empty genres on error
 		return { genres: [], dataSource: "error" };
 	}
 }
 
-export default function BookLayout() {
-	const { genres, dataSource } = useLoaderData();
+/** @param {import("./+types/book-layout").Route.ComponentProps} props */
+export default function BookLayout({ loaderData }) {
+	const { genres, dataSource } = loaderData;
 
 	return (
 		<div className="layout">

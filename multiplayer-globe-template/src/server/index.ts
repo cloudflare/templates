@@ -14,15 +14,20 @@ export class Globe extends Server {
 		// send the entire state to the new connection
 
 		// First, let's extract the position from the Cloudflare headers
-		const latitude = ctx.request.cf?.latitude as string | undefined;
-		const longitude = ctx.request.cf?.longitude as string | undefined;
-		if (!latitude || !longitude) {
+		const latitude = ctx.request.cf?.latitude;
+		const longitude = ctx.request.cf?.longitude;
+		if (
+			typeof latitude !== "string" ||
+			typeof longitude !== "string" ||
+			!latitude ||
+			!longitude
+		) {
 			console.warn(`Missing position information for connection ${conn.id}`);
 			return;
 		}
 		const position = {
-			lat: parseFloat(latitude),
-			lng: parseFloat(longitude),
+			lat: Number.parseFloat(latitude),
+			lng: Number.parseFloat(longitude),
 			id: conn.id,
 		};
 		// And save this on the connection's state

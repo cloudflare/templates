@@ -40,5 +40,7 @@ export default {
 		}
 		return getExplorer(env.ADMIN_PASSWORD).fetch(request, env, ctx);
 	},
-	email: emailHandler.email,
+	email(...args: Parameters<typeof emailHandler.email>) {
+		return emailHandler.email(...args);
+	},
 };

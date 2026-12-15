@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import worker, { GrpcContainer } from "../src/index";
 
-function createSocket(chunks: Uint8Array[] = [], keepOpen = false) {
-	const written: Uint8Array[] = [];
+function createSocket(chunks: Array<Uint8Array> = [], keepOpen = false) {
+	const written: Array<Uint8Array> = [];
 	const cancel = vi.fn();
 	const abort = vi.fn();
 	const end = vi.fn();
@@ -40,8 +40,8 @@ function createSocket(chunks: Uint8Array[] = [], keepOpen = false) {
 
 function createEnv(socket: Socket) {
 	const connect = vi.fn().mockReturnValue(socket);
-	const getByName = vi.fn().mockReturnValue({ connect });
-	const env = { GRPC_CONTAINER: { getByName } } as Env;
+	const getByName = vi.fn(() => ({ connect }));
+	const env = { GRPC_CONTAINER: { getByName } };
 	return { env, connect, getByName };
 }
 
@@ -88,9 +88,7 @@ describe("gRPC Container Worker", () => {
 	});
 
 	it("does not expose a Durable Object fetch handler", () => {
-		const durableObject = GrpcContainer.prototype as DurableObject;
-
-		expect(durableObject.fetch).toBeUndefined();
+		expect(GrpcContainer.prototype).not.toHaveProperty("fetch");
 	});
 
 	it("uses the expected connect handler signatures", () => {
@@ -192,7 +190,7 @@ describe("gRPC Container lifecycle", () => {
 			finishStartup = resolve;
 		});
 		vi.spyOn(scheduler, "wait").mockImplementation((milliseconds) =>
-			milliseconds === 3_000 ? startup : Promise.resolve(),
+			milliseconds === 3000 ? startup : Promise.resolve(),
 		);
 		const upstream = createSocket();
 		const nextUpstream = createSocket();
@@ -230,7 +228,7 @@ describe("gRPC Container lifecycle", () => {
 		await durableObject.connect(incoming.socket);
 
 		expect(container.start).not.toHaveBeenCalled();
-		expect(container.getTcpPort).toHaveBeenCalledWith(50051);
+		expect(container.getTcpPort).toHaveBeenCalledWith(50_051);
 		expect(upstream.written).toEqual([request]);
 		expect(incoming.written).toEqual([response]);
 		expect(incoming.socket.close).toHaveBeenCalledOnce();

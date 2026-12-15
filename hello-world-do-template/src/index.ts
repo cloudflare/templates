@@ -33,9 +33,9 @@ export class MyDurableObject extends DurableObject<Env> {
 	 * @returns The greeting to be sent back to the Worker
 	 */
 	async sayHello(): Promise<string> {
-		let result = this.ctx.storage.sql
-			.exec("SELECT 'Hello, World!' as greeting")
-			.one() as { greeting: string };
+		const result = this.ctx.storage.sql
+			.exec<{ greeting: string }>("SELECT 'Hello, World!' as greeting")
+			.one();
 		return result.greeting;
 	}
 }

@@ -1,5 +1,6 @@
+import { errorMessage } from "./stream-wrapper";
 import type { StreamingWrapper } from "./stream-wrapper";
-import type { MessageResponse } from "./types";
+import type { MessageResponse, Params } from "./types";
 import { MODEL } from "../config";
 
 export const decontextualize = async ({
@@ -8,14 +9,15 @@ export const decontextualize = async ({
 	ai,
 }: {
 	query: string;
-	prev?: string[];
+	prev?: Params["prev"];
 	ai: Ai;
 }) => {
-	if (prev.length === 0) return query;
+	if (prev.length === 0) {
+		return query;
+	}
 
-	let response: any;
 	try {
-		response = await ai.run(MODEL, {
+		const response = await ai.run(MODEL, {
 			messages: [
 				{
 					role: "user",
@@ -35,11 +37,10 @@ export const decontextualize = async ({
 				},
 			],
 		});
-	} catch (e) {
-		throw new Error(`${MODEL}: ${(e as Error).message}`);
+		return typeof response.response === "string" ? response.response : query;
+	} catch (error) {
+		throw new Error(`${MODEL}: ${errorMessage(error)}`, { cause: error });
 	}
-
-	return response.response;
 };
 
 export const decontextualizeStreaming = async ({
@@ -49,11 +50,13 @@ export const decontextualizeStreaming = async ({
 	stream,
 }: {
 	query: string;
-	prev?: string[];
+	prev?: Params["prev"];
 	ai: Ai;
 	stream?: StreamingWrapper;
 }) => {
-	if (prev.length === 0) return query;
+	if (prev.length === 0) {
+		return query;
+	}
 	try {
 		const newQuery = await decontextualize({
 			query,
@@ -74,15 +77,7 @@ export const decontextualizeStreaming = async ({
 			return newQuery;
 		}
 	} catch (error) {
-		await stream?.writeStream({
-			message_type: "error",
-			message: (error as Error).message,
-		});
-		await stream?.writeStream({
-			message_type: "summary",
-			message: (error as Error).message,
-			query_id: "",
-		});
+		await stream?.writeError(error);
 		console.error(error);
 	}
 

@@ -1,11 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 
 const CONTAINER_INSTANCE = "grpc-demo";
-const GRPC_PORT = 50051;
+const GRPC_PORT = 50_051;
 const LOCAL_GRPC_PORT = 8788;
 const CONTAINER_CONNECT_ATTEMPTS = 60;
 const CONTAINER_CONNECT_RETRY_MS = 250;
-const CONTAINER_STARTUP_GRACE_MS = 3_000;
+const CONTAINER_STARTUP_GRACE_MS = 3000;
 const CONTAINER_STABILITY_WINDOW_MS = 250;
 
 const SOCKET_OPTIONS: SocketOptions = {
@@ -16,7 +16,10 @@ const SOCKET_OPTIONS: SocketOptions = {
 	secureTransport: "off",
 };
 
-function log(event: string, details: Record<string, unknown> = {}): void {
+function log(
+	event: string,
+	details: { reason?: string; localPort?: number; containerPort?: number } = {},
+): void {
 	console.log(JSON.stringify({ event, ...details }));
 }
 
@@ -123,7 +126,14 @@ const worker = {
 		);
 	},
 
-	async connect(socket, env): Promise<void> {
+	async connect(
+		socket: Socket,
+		env: {
+			GRPC_CONTAINER: {
+				getByName(name: string): Pick<DurableObjectStub, "connect">;
+			};
+		},
+	): Promise<void> {
 		log("worker_connection_opened", { localPort: LOCAL_GRPC_PORT });
 		let durableObjectSocket: Socket | undefined;
 

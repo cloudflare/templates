@@ -1,7 +1,6 @@
 import { ApiException, fromHono } from "chanfana";
 import { Hono } from "hono";
 import { tasksRouter } from "./endpoints/tasks/router";
-import { ContentfulStatusCode } from "hono/utils/http-status";
 import { DummyEndpoint } from "./endpoints/dummyEndpoint";
 
 // Start a Hono app
@@ -10,9 +9,9 @@ const app = new Hono<{ Bindings: Env }>();
 app.onError((err, c) => {
 	if (err instanceof ApiException) {
 		// If it's a Chanfana ApiException, let Chanfana handle the response
-		return c.json(
+		return Response.json(
 			{ success: false, errors: err.buildResponse() },
-			err.status as ContentfulStatusCode,
+			{ status: err.status },
 		);
 	}
 

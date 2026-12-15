@@ -1,5 +1,10 @@
+import type {
+	CustomerSubscription,
+	NewCustomerSubscription,
+} from "@/lib/models";
+
 export const CUSTOMER_SUBSCRIPTION_QUERIES = {
-  BASE_SELECT: `
+	BASE_SELECT: `
     SELECT 
       customer_subscriptions.*,
       customers.name as customer_name,
@@ -13,139 +18,164 @@ export const CUSTOMER_SUBSCRIPTION_QUERIES = {
     LEFT JOIN subscriptions 
       ON customer_subscriptions.subscription_id = subscriptions.id
   `,
-  INSERT_CUSTOMER_SUBSCRIPTION: `
+	INSERT_CUSTOMER_SUBSCRIPTION: `
     INSERT INTO customer_subscriptions 
     (customer_id, subscription_id, status, subscription_ends_at) 
     VALUES (?, ?, ?, ?)
   `,
-  UPDATE_STATUS: `
+	UPDATE_STATUS: `
     UPDATE customer_subscriptions 
     SET status = ? 
     WHERE id = ?
   `,
-  UPDATE_SUBSCRIPTION_ENDS_AT: `
+	UPDATE_SUBSCRIPTION_ENDS_AT: `
     UPDATE customer_subscriptions 
     SET subscription_ends_at = ? 
     WHERE id = ?
   `,
 };
 
-const processCustomerSubscriptionResults = (rows) => {
-  const subscriptionsMap = new Map();
+type CustomerSubscriptionRow = Pick<
+	CustomerSubscription,
+	"id" | "status" | "subscription_ends_at"
+> & {
+	customer_id: number;
+	customer_name: string;
+	customer_email: string;
+	subscription_id: number;
+	subscription_name: string;
+	subscription_description: string;
+	subscription_price: number;
+};
 
-  rows.forEach((row) => {
-    if (!subscriptionsMap.has(row.id)) {
-      const customerSubscription = {
-        id: row.id,
-        status: row.status,
-        subscription_ends_at: row.subscription_ends_at,
-        customer: {
-          id: row.customer_id,
-          name: row.customer_name,
-          email: row.customer_email,
-        },
-        subscription: {
-          id: row.subscription_id,
-          name: row.subscription_name,
-          description: row.subscription_description,
-          price: row.subscription_price,
-        },
-      };
+const processCustomerSubscriptionResults = (
+	rows: Array<CustomerSubscriptionRow>,
+) => {
+	const subscriptionsMap = new Map<number, CustomerSubscription>();
 
-      subscriptionsMap.set(row.id, customerSubscription);
-    }
-  });
+	rows.forEach((row) => {
+		if (!subscriptionsMap.has(row.id)) {
+			const customerSubscription = {
+				id: row.id,
+				status: row.status,
+				subscription_ends_at: row.subscription_ends_at,
+				customer: {
+					id: row.customer_id,
+					name: row.customer_name,
+					email: row.customer_email,
+				},
+				subscription: {
+					id: row.subscription_id,
+					name: row.subscription_name,
+					description: row.subscription_description,
+					price: row.subscription_price,
+				},
+			};
 
-  return Array.from(subscriptionsMap.values());
+			subscriptionsMap.set(row.id, customerSubscription);
+		}
+	});
+
+	return Array.from(subscriptionsMap.values());
 };
 
 export class CustomerSubscriptionService {
-  constructor(DB) {
-    this.DB = DB;
-  }
+	private DB: D1Database;
 
-  async getById(id) {
-    const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE customer_subscriptions.id = ?`;
-    const response = await this.DB.prepare(query).bind(id).all();
+	constructor(DB: D1Database) {
+		this.DB = DB;
+	}
 
-    if (response.success) {
-      const [customerSubscription] = processCustomerSubscriptionResults(
-        response.results,
-      );
-      return customerSubscription;
-    }
-    return null;
-  }
+	async getById(id: number | string) {
+		const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE customer_subscriptions.id = ?`;
+		const response = await this.DB.prepare(query)
+			.bind(id)
+			.all<CustomerSubscriptionRow>();
 
-  async getByCustomerId(customerId) {
-    const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE customer_subscriptions.customer_id = ?`;
-    const response = await this.DB.prepare(query).bind(customerId).all();
+		if (response.success) {
+			const [customerSubscription] = processCustomerSubscriptionResults(
+				response.results,
+			);
+			return customerSubscription;
+		}
+		return null;
+	}
 
-    if (response.success) {
-      return processCustomerSubscriptionResults(response.results);
-    }
-    return [];
-  }
+	async getByCustomerId(customerId: number | string) {
+		const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE customer_subscriptions.customer_id = ?`;
+		const response = await this.DB.prepare(query)
+			.bind(customerId)
+			.all<CustomerSubscriptionRow>();
 
-  async getAll() {
-    const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} ORDER BY customer_subscriptions.id ASC`;
-    const response = await this.DB.prepare(query).all();
+		if (response.success) {
+			return processCustomerSubscriptionResults(response.results);
+		}
+		return [];
+	}
 
-    if (response.success) {
-      return processCustomerSubscriptionResults(response.results);
-    }
-    return [];
-  }
+	async getAll() {
+		const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} ORDER BY customer_subscriptions.id ASC`;
+		const response =
+			await this.DB.prepare(query).all<CustomerSubscriptionRow>();
 
-  async create(customerSubscriptionData) {
-    const {
-      customer_id,
-      subscription_id,
-      status = "active",
-      subscription_ends_at = Date.now() + 60 * 60 * 24 * 30, // 30 days from now by default
-    } = customerSubscriptionData;
+		if (response.success) {
+			return processCustomerSubscriptionResults(response.results);
+		}
+		return [];
+	}
 
-    const response = await this.DB.prepare(
-      CUSTOMER_SUBSCRIPTION_QUERIES.INSERT_CUSTOMER_SUBSCRIPTION,
-    )
-      .bind(customer_id, subscription_id, status, subscription_ends_at)
-      .run();
+	async create(customerSubscriptionData: NewCustomerSubscription) {
+		const {
+			customer_id,
+			subscription_id,
+			status = "active",
+			subscription_ends_at = Date.now() + 60 * 60 * 24 * 30, // 30 days from now by default
+		} = customerSubscriptionData;
 
-    if (!response.success) {
-      throw new Error("Failed to create customer subscription");
-    }
+		const response = await this.DB.prepare(
+			CUSTOMER_SUBSCRIPTION_QUERIES.INSERT_CUSTOMER_SUBSCRIPTION,
+		)
+			.bind(customer_id, subscription_id, status, subscription_ends_at)
+			.run();
 
-    return {
-      success: true,
-      customerSubscriptionId: response.meta.last_row_id,
-    };
-  }
+		if (!response.success) {
+			throw new Error("Failed to create customer subscription");
+		}
 
-  async updateStatus(id, status) {
-    const response = await this.DB.prepare(
-      CUSTOMER_SUBSCRIPTION_QUERIES.UPDATE_STATUS,
-    )
-      .bind(status, id)
-      .run();
+		return {
+			success: true,
+			customerSubscriptionId: response.meta.last_row_id,
+		};
+	}
 
-    if (!response.success) {
-      throw new Error("Failed to update customer subscription status");
-    }
+	async updateStatus(id: number, status: string) {
+		const response = await this.DB.prepare(
+			CUSTOMER_SUBSCRIPTION_QUERIES.UPDATE_STATUS,
+		)
+			.bind(status, id)
+			.run();
 
-    return { success: true };
-  }
+		if (!response.success) {
+			throw new Error("Failed to update customer subscription status");
+		}
 
-  async updateSubscriptionEndsAt(id, subscriptionEndsAt) {
-    const response = await this.DB.prepare(
-      CUSTOMER_SUBSCRIPTION_QUERIES.UPDATE_SUBSCRIPTION_ENDS_AT,
-    )
-      .bind(subscriptionEndsAt, id)
-      .run();
+		return { success: true };
+	}
 
-    if (!response.success) {
-      throw new Error("Failed to update subscription end date");
-    }
+	async updateSubscriptionEndsAt(
+		id: number,
+		subscriptionEndsAt: number | string,
+	) {
+		const response = await this.DB.prepare(
+			CUSTOMER_SUBSCRIPTION_QUERIES.UPDATE_SUBSCRIPTION_ENDS_AT,
+		)
+			.bind(subscriptionEndsAt, id)
+			.run();
 
-    return { success: true };
-  }
+		if (!response.success) {
+			throw new Error("Failed to update subscription end date");
+		}
+
+		return { success: true };
+	}
 }

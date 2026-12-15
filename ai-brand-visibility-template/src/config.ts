@@ -33,7 +33,7 @@ export type ModelConfig = {
  * Third-party models use Unified Billing (no API keys).
  * Workers AI models use standard pricing.
  */
-export const MODELS: ModelConfig[] = [
+export const MODELS: Array<ModelConfig> = [
 	{
 		id: "openai/gpt-5.4-nano",
 		name: "GPT-5.4 Nano",

@@ -22,8 +22,8 @@ interface RawProduct {
 
 interface EnrichedProduct extends RawProduct {
 	agentSummary: string;
-	useCaseTags: string[];
-	highlights: string[];
+	useCaseTags: Array<string>;
+	highlights: Array<string>;
 	bestFor: string;
 }
 
@@ -31,20 +31,44 @@ interface RawCatalogResponse {
 	merchant: string;
 	source: string;
 	productCount: number;
-	products: RawProduct[];
+	products: Array<RawProduct>;
 }
 
 interface EnrichedCatalogResponse {
 	merchant: string;
 	productCount: number;
 	generatedAt: string;
-	products: EnrichedProduct[];
+	products: Array<EnrichedProduct>;
 }
 
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
 
+function isCatalog(value: unknown): value is RawCatalogResponse {
+	return (
+		!!value &&
+		typeof value === "object" &&
+		"products" in value &&
+		Array.isArray(value.products) &&
+		"merchant" in value &&
+		typeof value.merchant === "string" &&
+		"source" in value &&
+		typeof value.source === "string"
+	);
+}
+function isEnrichedCatalog(value: unknown): value is EnrichedCatalogResponse {
+	return (
+		!!value &&
+		typeof value === "object" &&
+		"products" in value &&
+		Array.isArray(value.products) &&
+		"generatedAt" in value &&
+		typeof value.generatedAt === "string" &&
+		"merchant" in value &&
+		typeof value.merchant === "string"
+	);
+}
 function App() {
 	const [raw, setRaw] = useState<RawCatalogResponse | null>(null);
 	const [enriched, setEnriched] = useState<EnrichedCatalogResponse | null>(
@@ -70,24 +94,32 @@ function App() {
 						`API error (raw=${rawRes.status}, enriched=${enrichedRes.status})`,
 					);
 				}
-				const rawJson = (await rawRes.json()) as RawCatalogResponse;
-				const enrichedJson =
-					(await enrichedRes.json()) as EnrichedCatalogResponse;
-				if (cancelled) return;
+				const rawJson: unknown = await rawRes.json();
+				const enrichedJson: unknown = await enrichedRes.json();
+				if (!isCatalog(rawJson) || !isEnrichedCatalog(enrichedJson)) {
+					throw new Error("Invalid catalog response");
+				}
+				if (cancelled) {
+					return;
+				}
 				setRaw(rawJson);
 				setEnriched(enrichedJson);
 				if (rawJson.products.length > 0 && !selectedSlug) {
 					setSelectedSlug(rawJson.products[0].slug);
 				}
-			} catch (err) {
-				if (cancelled) return;
-				setError(err instanceof Error ? err.message : String(err));
+			} catch (error_) {
+				if (cancelled) {
+					return;
+				}
+				setError(error_ instanceof Error ? error_.message : String(error_));
 			} finally {
-				if (!cancelled) setLoading(false);
+				if (!cancelled) {
+					setLoading(false);
+				}
 			}
 		}
 
-		load();
+		void load();
 		return () => {
 			cancelled = true;
 		};
@@ -115,7 +147,8 @@ function App() {
 					<p className="sub">
 						Workers AI turns thin product data into descriptions that AI
 						shopping agents can actually reason with. Pick a product below to
-						see the transformation live against this Worker's own endpoints.
+						see the transformation live against this Worker&apos;s own
+						endpoints.
 					</p>
 					<div className="endpoints">
 						<a href="/llms.txt" target="_blank" rel="noreferrer">
@@ -140,7 +173,7 @@ function App() {
 				)}
 				{error && (
 					<div className="status status-error">
-						Couldn't load catalog: {error}
+						Couldn&apos;t load catalog: {error}
 					</div>
 				)}
 

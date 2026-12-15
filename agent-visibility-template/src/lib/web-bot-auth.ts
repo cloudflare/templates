@@ -32,7 +32,7 @@ export interface AgentKey {
  * Sample directory. Replace with the keys of agents you actually trust. The
  * sample key is illustrative only and will not verify real traffic.
  */
-export const SAMPLE_AGENT_KEYS: AgentKey[] = [
+export const SAMPLE_AGENT_KEYS: Array<AgentKey> = [
 	{
 		keyid: "sample-agent-2026",
 		publicKey: "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
@@ -53,25 +53,31 @@ export interface VerificationResult {
 
 function b64urlToBytes(s: string): Uint8Array {
 	const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - (s.length % 4));
-	const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + pad;
+	const b64 = s.replaceAll("-", "+").replaceAll("_", "/") + pad;
 	const bin = atob(b64);
 	const out = new Uint8Array(bin.length);
-	for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+	for (let i = 0; i < bin.length; i++) {
+		out[i] = bin.charCodeAt(i);
+	}
 	return out;
 }
 
 /** Parse a Signature-Input value like: sig1=("@authority" "@path");keyid="k". */
 function parseSignatureInput(
 	value: string,
-): { label: string; components: string[]; keyid?: string } | null {
+): { label: string; components: Array<string>; keyid?: string } | null {
 	const eq = value.indexOf("=");
-	if (eq === -1) return null;
+	if (eq === -1) {
+		return null;
+	}
 	const label = value.slice(0, eq).trim();
 	const rest = value.slice(eq + 1);
 	const compMatch = rest.match(/\(([^)]*)\)/);
-	if (!compMatch) return null;
+	if (!compMatch) {
+		return null;
+	}
 	const components = (compMatch[1].match(/"([^"]+)"/g) ?? []).map((c) =>
-		c.replace(/"/g, ""),
+		c.replaceAll('"', ""),
 	);
 	const keyidMatch = rest.match(/keyid="([^"]+)"/);
 	return { label, components, keyid: keyidMatch?.[1] };
@@ -80,18 +86,24 @@ function parseSignatureInput(
 /** Build the signature base string from the covered components. */
 function buildSignatureBase(
 	request: Request,
-	components: string[],
+	components: Array<string>,
 	signatureParams: string,
 ): string {
 	const url = new URL(request.url);
-	const lines: string[] = [];
+	const lines: Array<string> = [];
 	for (const comp of components) {
-		let val = "";
-		if (comp === "@authority") val = url.host;
-		else if (comp === "@path") val = url.pathname;
-		else if (comp === "@method") val = request.method;
-		else if (comp === "@target-uri") val = request.url;
-		else val = request.headers.get(comp) ?? "";
+		let val: string;
+		if (comp === "@authority") {
+			val = url.host;
+		} else if (comp === "@path") {
+			val = url.pathname;
+		} else if (comp === "@method") {
+			val = request.method;
+		} else if (comp === "@target-uri") {
+			val = request.url;
+		} else {
+			val = request.headers.get(comp) ?? "";
+		}
 		lines.push(`"${comp}": ${val}`);
 	}
 	lines.push(`"@signature-params": ${signatureParams}`);
@@ -106,11 +118,13 @@ function buildSignatureBase(
  */
 export async function verifyAgentIdentity(
 	request: Request,
-	keys: AgentKey[],
+	keys: Array<AgentKey>,
 ): Promise<VerificationResult> {
 	const sigInput = request.headers.get("Signature-Input");
 	const sigHeader = request.headers.get("Signature");
-	if (!sigInput || !sigHeader) return { signed: false, verified: false };
+	if (!sigInput || !sigHeader) {
+		return { signed: false, verified: false };
+	}
 
 	const parsed = parseSignatureInput(sigInput);
 	if (!parsed) {
@@ -176,18 +190,18 @@ export async function verifyAgentIdentity(
 			keyid: parsed.keyid,
 			reason: ok ? undefined : "Signature did not verify",
 		};
-	} catch (err) {
+	} catch (error) {
 		return {
 			signed: true,
 			verified: false,
 			keyid: parsed.keyid,
-			reason: `Verification error: ${(err as Error).message}`,
+			reason: `Verification error: ${error instanceof Error ? error.message : String(error)}`,
 		};
 	}
 }
 
 /** The directory document served at /.well-known/web-bot-auth/directory. */
-export function directoryDocument(keys: AgentKey[]) {
+export function directoryDocument(keys: Array<AgentKey>) {
 	return {
 		purpose: "web-bot-auth",
 		description:

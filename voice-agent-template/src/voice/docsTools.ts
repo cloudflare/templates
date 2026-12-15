@@ -1,7 +1,7 @@
 import type { ToolExecutionOptions, ToolSet } from "ai";
 
-export const TOOL_RESULT_MAX_CHARS = 2_500;
-export const CLOUDFLARE_DOCS_ATTEMPT_TIMEOUT_MS = 6_000;
+export const TOOL_RESULT_MAX_CHARS = 2500;
+export const CLOUDFLARE_DOCS_ATTEMPT_TIMEOUT_MS = 6000;
 export const CLOUDFLARE_DOCS_UNAVAILABLE_RESULT =
 	"Cloudflare Docs search is unavailable. The official documentation could not be checked. Please retry your question.";
 export const DOCS_TOOLS_TURN_WAIT_MS = 400;
@@ -9,7 +9,7 @@ export const DOCS_TOOL_COUNT = 1;
 
 const DOCS_TOOLS_MAX_STEPS = 10;
 const CLOUDFLARE_DOCS_MAX_ATTEMPTS = 2;
-const CLOUDFLARE_DOCS_TIMEOUT = Symbol("cloudflare-docs-timeout");
+const CLOUDFLARE_DOCS_TIMEOUT = new Error("cloudflare-docs-timeout");
 
 export interface DocsToolServer {
 	id: "cloudflare-docs";
@@ -23,7 +23,7 @@ interface DocsToolSource {
 
 export interface DocsToolRuntime {
 	tools: ToolSet;
-	promptRules: readonly string[];
+	promptRules: ReadonlyArray<string>;
 	maxSteps: number;
 }
 
@@ -68,7 +68,9 @@ type ToolExecutor = (
 function truncateToolResult(result: unknown): unknown {
 	try {
 		const text = typeof result === "string" ? result : JSON.stringify(result);
-		if (text.length <= TOOL_RESULT_MAX_CHARS) return result;
+		if (text.length <= TOOL_RESULT_MAX_CHARS) {
+			return result;
+		}
 		return `${text.slice(0, TOOL_RESULT_MAX_CHARS)}...`;
 	} catch {
 		return "Tool result unavailable.";
@@ -97,7 +99,9 @@ async function executeCloudflareDocsAttempt(
 	options: ToolExecutionOptions<unknown>,
 ): Promise<unknown> {
 	const callerSignal = options.abortSignal;
-	if (callerSignal?.aborted) throw abortReason(callerSignal);
+	if (callerSignal?.aborted) {
+		throw abortReason(callerSignal);
+	}
 
 	const attemptController = new AbortController();
 	let timedOut = false;
@@ -114,7 +118,9 @@ async function executeCloudflareDocsAttempt(
 		}, CLOUDFLARE_DOCS_ATTEMPT_TIMEOUT_MS);
 	});
 	const callerAbort = new Promise<never>((_, reject) => {
-		if (!callerSignal) return;
+		if (!callerSignal) {
+			return;
+		}
 		onCallerAbort = () => {
 			const reason = abortReason(callerSignal);
 			attemptController.abort(reason);
@@ -132,11 +138,17 @@ async function executeCloudflareDocsAttempt(
 		);
 		return await Promise.race([execution, deadline, callerAbort]);
 	} catch (error) {
-		if (callerSignal?.aborted) throw abortReason(callerSignal);
-		if (timedOut) throw CLOUDFLARE_DOCS_TIMEOUT;
+		if (callerSignal?.aborted) {
+			throw abortReason(callerSignal);
+		}
+		if (timedOut) {
+			throw CLOUDFLARE_DOCS_TIMEOUT;
+		}
 		throw error;
 	} finally {
-		if (timeout !== undefined) clearTimeout(timeout);
+		if (timeout !== undefined) {
+			clearTimeout(timeout);
+		}
 		if (callerSignal && onCallerAbort) {
 			callerSignal.removeEventListener("abort", onCallerAbort);
 		}
@@ -148,7 +160,9 @@ function limitDocsResult(
 	onAttempt?: (event: CloudflareDocsAttemptEvent) => void,
 ): ToolSet[string] {
 	const execute = tool.execute;
-	if (typeof execute !== "function") return tool;
+	if (typeof execute !== "function") {
+		return tool;
+	}
 
 	return {
 		...tool,
@@ -185,8 +199,12 @@ function limitDocsResult(
 						terminal,
 						durationMs: Math.round(performance.now() - startedAt),
 					});
-					if (aborted) throw error;
-					if (terminal) return CLOUDFLARE_DOCS_UNAVAILABLE_RESULT;
+					if (aborted) {
+						throw error;
+					}
+					if (terminal) {
+						return CLOUDFLARE_DOCS_UNAVAILABLE_RESULT;
+					}
 				}
 			}
 			return CLOUDFLARE_DOCS_UNAVAILABLE_RESULT;
@@ -237,12 +255,16 @@ export function waitForDocsTools(
 	timeoutMs: number,
 	signal: AbortSignal,
 ): Promise<DocsToolsWaitResult> {
-	if (signal.aborted) return Promise.resolve("aborted");
+	if (signal.aborted) {
+		return Promise.resolve("aborted");
+	}
 
 	return new Promise((resolve) => {
 		let settled = false;
 		const finish = (result: DocsToolsWaitResult) => {
-			if (settled) return;
+			if (settled) {
+				return;
+			}
 			settled = true;
 			clearTimeout(timer);
 			signal.removeEventListener("abort", onAbort);

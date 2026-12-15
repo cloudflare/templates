@@ -23,7 +23,7 @@ export const VOICE_STT_KEYTERMS = [
 ] as const;
 
 export const MAX_PROMPT_LENGTH = 20_000;
-export const VOICE_CONFIG_MESSAGE_MAX_LENGTH = 4_096;
+export const VOICE_CONFIG_MESSAGE_MAX_LENGTH = 4096;
 
 interface FixedVoiceConfigMessage {
 	type: "voice_config";

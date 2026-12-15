@@ -4,8 +4,12 @@ import { toFile } from "cloudflare/index";
 const apiToken = process.env.CLOUDFLARE_API_TOKEN ?? "";
 const accountID = process.env.CLOUDFLARE_ACCOUNT_ID ?? "";
 
-if (!apiToken) throw new Error("Please set env var CLOUDFLARE_API_TOKEN");
-if (!accountID) throw new Error("Please set env var CLOUDFLARE_ACCOUNT_ID");
+if (!apiToken) {
+	throw new Error("Please set env var CLOUDFLARE_API_TOKEN");
+}
+if (!accountID) {
+	throw new Error("Please set env var CLOUDFLARE_ACCOUNT_ID");
+}
 
 const cf = new Cloudflare({ apiToken });
 
@@ -24,13 +28,12 @@ export async function deploySnippetToNamespace(opts: {
 	const { namespaceName, scriptName, code, bindings = [] } = opts;
 
 	// 1) Ensure dispatch namespace exists (create if missing)
-	let ns = null as null | { namespace_name?: string };
 	try {
-		ns = await cf.workersForPlatforms.dispatch.namespaces.get(namespaceName, {
+		await cf.workersForPlatforms.dispatch.namespaces.get(namespaceName, {
 			account_id: accountID,
 		});
 	} catch {
-		ns = await cf.workersForPlatforms.dispatch.namespaces.create({
+		await cf.workersForPlatforms.dispatch.namespaces.create({
 			account_id: accountID,
 			name: namespaceName,
 		});
@@ -84,8 +87,8 @@ if (require.main === module) {
 				"Call it from your dynamic dispatch worker with namespace binding.",
 			);
 		})
-		.catch((err) => {
-			console.error("Deploy failed:", err);
+		.catch((error: unknown) => {
+			console.error("Deploy failed:", error);
 			process.exit(1);
 		});
 }

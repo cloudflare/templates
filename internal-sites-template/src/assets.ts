@@ -41,7 +41,7 @@ const MIME_TYPES: Record<string, string> = {
 export interface ParsedUpload {
 	name: string;
 	slug: string;
-	assets: UploadedAsset[];
+	assets: Array<UploadedAsset>;
 }
 
 /**
@@ -59,14 +59,16 @@ export async function parseStaticSiteUpload(
 	const formData = await request.formData();
 	const name = getRequiredField(formData, "name");
 	const slug = normalizeSlug(getRequiredField(formData, "slug"));
-	const paths = JSON.parse(
-		formData.get("paths")?.toString() || "[]",
-	) as string[];
-	const fileParts = (formData.getAll("files") as unknown as File[]).filter(
-		(value) => {
-			return value && typeof value === "object" && "arrayBuffer" in value;
-		},
-	);
+	const paths: unknown = JSON.parse(formData.get("paths")?.toString() || "[]");
+	if (
+		!Array.isArray(paths) ||
+		!paths.every((path) => typeof path === "string")
+	) {
+		throw new Error("Invalid upload paths");
+	}
+	const fileParts = formData.getAll("files").filter((value): value is File => {
+		return typeof value === "object" && "arrayBuffer" in value;
+	});
 
 	if (!slug) {
 		throw new Error("Site slug is required");
@@ -96,8 +98,8 @@ export function normalizeSlug(value: string): string {
 	return value
 		.toLowerCase()
 		.trim()
-		.replace(/[^a-z0-9-]+/g, "-")
-		.replace(/^-+|-+$/g, "")
+		.replaceAll(/[^a-z0-9-]+/g, "-")
+		.replaceAll(/^-+|-+$/g, "")
 		.slice(0, 63);
 }
 
@@ -114,9 +116,9 @@ function getRequiredField(formData: FormData, field: string): string {
 }
 
 async function assetsFromFiles(
-	files: File[],
-	paths: string[],
-): Promise<UploadedAsset[]> {
+	files: Array<File>,
+	paths: Array<string>,
+): Promise<Array<UploadedAsset>> {
 	const assets = await Promise.all(
 		files.map(async (file, index) => {
 			const path = paths[index] || file.name;
@@ -133,10 +135,10 @@ async function assetsFromFiles(
 	return stripCommonTopLevelFolder(assets);
 }
 
-async function assetsFromZip(file: File): Promise<UploadedAsset[]> {
+async function assetsFromZip(file: File): Promise<Array<UploadedAsset>> {
 	const zipBytes = new Uint8Array(await file.arrayBuffer());
 	const entries = unzipSync(zipBytes);
-	const assets: UploadedAsset[] = [];
+	const assets: Array<UploadedAsset> = [];
 
 	for (const [path, content] of Object.entries(entries)) {
 		// Skip directories
@@ -155,7 +157,7 @@ async function assetsFromZip(file: File): Promise<UploadedAsset[]> {
 }
 
 function normalizeRelativePath(path: string): string {
-	return path.replace(/\\/g, "/").replace(/^\/+/, "").replace(/^\.\//, "");
+	return path.replaceAll("\\", "/").replace(/^\/+/, "").replace(/^\.\//, "");
 }
 
 /**
@@ -163,10 +165,13 @@ function normalizeRelativePath(path: string): string {
  * This handles the common case where a folder upload wraps everything
  * in a single directory (e.g. "my-site/index.html" -> "index.html").
  */
-function stripCommonTopLevelFolder(assets: UploadedAsset[]): UploadedAsset[] {
-	const firstSegments = assets
-		.map((asset) => asset.path.split("/")[0])
-		.filter(Boolean);
+function stripCommonTopLevelFolder(
+	assets: Array<UploadedAsset>,
+): Array<UploadedAsset> {
+	const firstSegments = assets.flatMap((asset) => {
+		const first = asset.path.split("/")[0];
+		return first ? [first] : [];
+	});
 	const commonTopLevel = firstSegments[0];
 
 	if (
@@ -187,7 +192,7 @@ function stripCommonTopLevelFolder(assets: UploadedAsset[]): UploadedAsset[] {
 		: assets;
 }
 
-function validateAssets(assets: UploadedAsset[]): void {
+function validateAssets(assets: Array<UploadedAsset>): void {
 	if (assets.length === 0) {
 		throw new Error("Upload did not contain any deployable files");
 	}

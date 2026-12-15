@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { createRequestHandler } from "react-router";
 import { BooksService } from "./books-service";
 
+/** @type {Hono<{ Bindings: Env & { ASSETS?: Fetcher } }>} */
 const app = new Hono();
 
 // React Router request handler
@@ -19,6 +20,9 @@ app.get("*", async (c) => {
 
 // Catch-all route for static assets
 app.all("*", async (c) => {
+	if (!c.env.ASSETS) {
+		throw new Error("ASSETS binding not available");
+	}
 	return c.env.ASSETS.fetch(c.req.raw);
 });
 

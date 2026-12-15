@@ -13,7 +13,7 @@
 
 import type { RawProduct } from "./types";
 
-export const CATALOG: RawProduct[] = [
+export const CATALOG: Array<RawProduct> = [
 	{
 		slug: "little-ripper-70-skis",
 		name: "Little Ripper 70 Ski Package",
@@ -152,7 +152,7 @@ export const CATALOG: RawProduct[] = [
 ];
 
 /** Simulate real-time inventory changes. */
-export function getCatalogWithLiveInventory(): RawProduct[] {
+export function getCatalogWithLiveInventory(): Array<RawProduct> {
 	return CATALOG.map((product) => ({
 		...product,
 		// Simulate slight inventory fluctuations

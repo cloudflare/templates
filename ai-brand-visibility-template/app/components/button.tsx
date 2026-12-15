@@ -45,6 +45,7 @@ export function Button({
 
 	return (
 		<button
+			type="button"
 			className={`inline-flex items-center justify-center gap-1.5 font-medium transition-all cursor-pointer disabled:cursor-not-allowed ${variants[variant]} ${sizeClass} ${className}`}
 			disabled={disabled || loading}
 			{...props}

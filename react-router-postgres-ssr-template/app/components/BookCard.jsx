@@ -1,9 +1,10 @@
+/** @param {{ book: import("../types").Book; onClick: () => void }} props */
 function BookCard({ book, onClick }) {
 	return (
 		<div className="book-card cursor-pointer" onClick={onClick}>
 			<div className="book-card-image">
 				<img
-					src={book.image_url}
+					src={book.image_url ?? undefined}
 					alt={book.title}
 					className="w-full h-full object-contain transition-transform hover:scale-[1.03] duration-300"
 				/>
@@ -14,7 +15,7 @@ function BookCard({ book, onClick }) {
 				<p className="text-gray-900 text-sm overflow-hidden line-clamp-3 mb-4">
 					{book.description}
 				</p>
-				<button className="btn-primary w-full text-sm font-bold">
+				<button type="button" className="btn-primary w-full text-sm font-bold">
 					Learn more
 				</button>
 			</div>

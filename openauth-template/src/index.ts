@@ -1,8 +1,5 @@
 import { issuer } from "@openauthjs/openauth";
-import {
-	CloudflareStorage,
-	type CloudflareStorageOptions,
-} from "@openauthjs/openauth/storage/cloudflare";
+import { CloudflareStorage } from "@openauthjs/openauth/storage/cloudflare";
 import { PasswordProvider } from "@openauthjs/openauth/provider/password";
 import { PasswordUI } from "@openauthjs/openauth/ui/password";
 import { createSubjects } from "@openauthjs/openauth/subject";
@@ -42,13 +39,12 @@ export default {
 		// The real OpenAuth server code starts here:
 		return issuer({
 			storage: CloudflareStorage({
-				namespace: env.AUTH_STORAGE as CloudflareStorageOptions["namespace"],
+				namespace: env.AUTH_STORAGE,
 			}),
 			subjects,
 			providers: {
 				password: PasswordProvider(
 					PasswordUI({
-						// eslint-disable-next-line @typescript-eslint/require-await
 						sendCode: async (email, code) => {
 							// This is where you would email the verification code to the
 							// user, e.g. using Resend:

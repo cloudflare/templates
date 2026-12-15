@@ -1,6 +1,6 @@
 {
 	"extends": "./tsconfig.json",
-	"include": ["tailwind.config.ts", "vite.config.ts"],
+	"include": ["postcss.config.js", "react-router.config.js", "vite.config.js"],
 	"compilerOptions": {
 		"composite": true,
 		"strict": true,

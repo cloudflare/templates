@@ -5,7 +5,7 @@ export class JsonRenderer {
 	/**
 	 * Creates a new JsonRenderer instance
 	 *
-	 * @param {Object} options - Configuration options
+	 * @param {{ colorize?: boolean }} options - Configuration options
 	 */
 	constructor(options = {}) {
 		this.options = {
@@ -69,7 +69,7 @@ export class JsonRenderer {
 		if (item.schema_object && item.schema_object["@type"]) {
 			const type = item.schema_object["@type"];
 			if (
-				Object.prototype.hasOwnProperty.call(this.typeRenderers, type) &&
+				Object.hasOwn(this.typeRenderers, type) &&
 				typeof this.typeRenderers[type] === "function"
 			) {
 				return this.typeRenderers[type](item, this);
@@ -115,9 +115,9 @@ export class JsonRenderer {
 			headerCell.textContent = "Ingredients";
 			headerCell.style.cssText =
 				"text-align: left; padding: 10px; background-color: #f0f0f0; border: 1px solid #ddd; font-weight: 600;";
-			headerRow.appendChild(headerCell);
-			thead.appendChild(headerRow);
-			table.appendChild(thead);
+			headerRow.append(headerCell);
+			thead.append(headerRow);
+			table.append(thead);
 
 			// Create body with alternating row colors
 			const tbody = document.createElement("tbody");
@@ -126,12 +126,12 @@ export class JsonRenderer {
 				const cell = document.createElement("td");
 				cell.textContent = ingredient;
 				cell.style.cssText = `padding: 8px 10px; border: 1px solid #ddd; ${index % 2 === 0 ? "background-color: #ffffff;" : "background-color: #f9f9f9;"}`;
-				row.appendChild(cell);
-				tbody.appendChild(row);
+				row.append(cell);
+				tbody.append(row);
 			});
-			table.appendChild(tbody);
+			table.append(tbody);
 
-			description.appendChild(table);
+			description.append(table);
 
 			// Don't add the regular description if we already displayed details as a table
 			// This prevents duplicate display of ingredients
@@ -146,21 +146,21 @@ export class JsonRenderer {
 					const li = document.createElement("li");
 					li.textContent = item;
 					li.style.cssText = "margin: 4px 0;";
-					list.appendChild(li);
+					list.append(li);
 				});
-				description.appendChild(list);
+				description.append(list);
 			} else {
 				// Use textContent for safe insertion of description
 				description.textContent = descContent;
 			}
 		}
 
-		contentDiv.appendChild(description);
+		contentDiv.append(description);
 
 		// Add explanation if available
 		this.possiblyAddExplanation(item, contentDiv);
 
-		container.appendChild(contentDiv);
+		container.append(contentDiv);
 
 		// Add image if available
 		this.addImageIfAvailable(item, container);
@@ -186,9 +186,9 @@ export class JsonRenderer {
 		// Safe text insertion
 		titleLink.textContent = itemName;
 		titleLink.className = "item-title-link";
-		titleRow.appendChild(titleLink);
+		titleRow.append(titleLink);
 
-		contentDiv.appendChild(titleRow);
+		contentDiv.append(titleRow);
 	}
 
 	/**
@@ -204,7 +204,7 @@ export class JsonRenderer {
 		// Use textContent for safe insertion
 		visibleUrlLink.textContent = item.site || "";
 		visibleUrlLink.className = "item-site-link";
-		contentDiv.appendChild(visibleUrlLink);
+		contentDiv.append(visibleUrlLink);
 	}
 
 	/**
@@ -241,8 +241,8 @@ export class JsonRenderer {
 				img.src = this.sanitizeUrl(imgURL);
 				img.alt = "Item image";
 				img.className = "item-image";
-				imageDiv.appendChild(img);
-				container.appendChild(imageDiv);
+				imageDiv.append(img);
+				container.append(imageDiv);
 			}
 		}
 	}
@@ -344,14 +344,16 @@ export class JsonRenderer {
 	 * @returns {HTMLElement} - The details div
 	 */
 	possiblyAddExplanation(item, contentDiv, force = false) {
-		if (!item.explanation && !force) return null;
+		if (!item.explanation && !force) {
+			return null;
+		}
 
 		const detailsDiv = document.createElement("div");
-		contentDiv.appendChild(document.createElement("br"));
+		contentDiv.append(document.createElement("br"));
 		const explSpan = this.makeAsSpan(item.explanation || "");
 		explSpan.className = "item-explanation";
-		detailsDiv.appendChild(explSpan);
-		contentDiv.appendChild(detailsDiv);
+		detailsDiv.append(explSpan);
+		contentDiv.append(detailsDiv);
 		return detailsDiv;
 	}
 
@@ -365,7 +367,9 @@ export class JsonRenderer {
 	formatObject(obj, indent = 0) {
 		const spaces = "  ".repeat(indent);
 
-		if (!obj || Object.keys(obj).length === 0) return "{}";
+		if (!obj || Object.keys(obj).length === 0) {
+			return "{}";
+		}
 
 		const entries = Object.entries(obj).map(([key, value]) => {
 			// Special handling for JSON-LD keywords (starting with @)
@@ -406,7 +410,9 @@ export class JsonRenderer {
 				return `<span class="boolean">${value}</span>`;
 			case "object":
 				if (Array.isArray(value)) {
-					if (value.length === 0) return "[]";
+					if (value.length === 0) {
+						return "[]";
+					}
 					const items = value
 						.map((item) => `${spaces}  ${this.formatValue(item, indent + 1)}`)
 						.join(",\n");
@@ -452,14 +458,16 @@ export class JsonRenderer {
 	 * @returns {string} - The escaped string
 	 */
 	escapeHtml(str) {
-		if (typeof str !== "string") return "";
+		if (typeof str !== "string") {
+			return "";
+		}
 
 		return str
-			.replace(/&/g, "&amp;")
-			.replace(/</g, "&lt;")
-			.replace(/>/g, "&gt;")
-			.replace(/"/g, "&quot;")
-			.replace(/'/g, "&#039;");
+			.replaceAll("&", "&amp;")
+			.replaceAll("<", "&lt;")
+			.replaceAll(">", "&gt;")
+			.replaceAll('"', "&quot;")
+			.replaceAll("'", "&#039;");
 	}
 
 	/**
@@ -469,7 +477,9 @@ export class JsonRenderer {
 	 * @returns {string} - The sanitized URL
 	 */
 	sanitizeUrl(url) {
-		if (!url || typeof url !== "string") return "#";
+		if (!url || typeof url !== "string") {
+			return "#";
+		}
 
 		// Remove leading and trailing whitespace
 		const trimmedUrl = url.trim();
@@ -491,7 +501,9 @@ export class JsonRenderer {
 	 * @returns {string} - The unescaped string with only text content
 	 */
 	htmlUnescape(str) {
-		if (!str || typeof str !== "string") return "";
+		if (!str || typeof str !== "string") {
+			return "";
+		}
 
 		// This is a safe way to unescape HTML entities
 		// It parses the HTML but only returns the text content, not any executable HTML/scripts

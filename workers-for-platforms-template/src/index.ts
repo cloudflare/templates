@@ -22,32 +22,34 @@
  */
 
 import { Hono } from "hono";
+import type { MiddlewareHandler } from "hono";
 
 import {
-	FetchTable,
+	queryResult,
+	GetAllProjects,
 	CreateProject,
 	GetProjectBySubdomain,
 	GetProjectByCustomHostname,
 } from "./db";
-import type { Env } from "./env";
+import type { AssetFile } from "./resource";
 import {
 	GetScriptsInDispatchNamespace,
 	PutScriptInDispatchNamespace,
 	PutScriptWithAssetsInDispatchNamespace,
-	AssetFile,
 	checkEnvConfig,
 } from "./resource";
-import { handleDispatchError, withDb } from "./router";
+import { withDb } from "./router";
+import type { AppEnv } from "./router";
 import { renderPage, BuildTable, BuildWebsitePage, escapeHtml } from "./render";
-import { Project } from "./types";
+import type { Project } from "./types";
 import {
 	createCustomHostname,
 	getCustomHostnameStatus,
 } from "./cloudflare-api";
-import { D1QB } from "workers-qb";
+import type { D1QB } from "workers-qb";
 
 // Initialize Hono app with type-safe environment bindings
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<AppEnv>();
 
 // Track database initialization state across requests in this Worker instance
 let isInitialized = false;
@@ -62,7 +64,7 @@ async function autoInitializeDatabase(db: D1QB): Promise<void> {
 
 	try {
 		// Check if projects table exists by trying to query it
-		const tableCheck = await db.fetchOne({
+		const tableCheck: unknown = await db.fetchOne({
 			tableName: "sqlite_master",
 			fields: "name",
 			where: {
@@ -71,7 +73,7 @@ async function autoInitializeDatabase(db: D1QB): Promise<void> {
 			},
 		});
 
-		if (!tableCheck.results) {
+		if (queryResult(tableCheck).results.length === 0) {
 			// Create projects table
 			await db.createTable({
 				tableName: "projects",
@@ -82,7 +84,7 @@ async function autoInitializeDatabase(db: D1QB): Promise<void> {
 		}
 
 		isInitialized = true;
-	} catch (error) {
+	} catch {
 		// Don't throw - let the app continue, it might work anyway
 		// Set flag to true to avoid repeated attempts
 		isInitialized = true;
@@ -90,7 +92,7 @@ async function autoInitializeDatabase(db: D1QB): Promise<void> {
 }
 
 // Enhanced withDb middleware that includes auto-initialization
-const withDbAndInit = async (c: any, next: any) => {
+const withDbAndInit: MiddlewareHandler<AppEnv> = async (c, next) => {
 	// First apply the original withDb middleware
 	await withDb(c, async () => {
 		// Auto-initialize database on first request
@@ -120,7 +122,7 @@ app.use("*", withDbAndInit, async (c, next) => {
 	const host = url.hostname;
 	const path = url.pathname;
 
-	let project: any = null;
+	let project: Project | null = null;
 
 	if (customDomain) {
 		// Custom domain mode: route based on subdomain or custom hostname
@@ -143,7 +145,7 @@ app.use("*", withDbAndInit, async (c, next) => {
 	} else {
 		// Workers.dev mode: route based on path (e.g., myworker.workers.dev/site1)
 		if (path.startsWith("/") && path.length > 1) {
-			const subdomain = path.substring(1).split("/")[0];
+			const subdomain = path.slice(1).split("/")[0];
 
 			// Reserved paths for platform functionality
 			if (
@@ -172,13 +174,11 @@ app.use("*", withDbAndInit, async (c, next) => {
 			// In workers.dev mode, strip the project name from the path
 			// so /site1/page becomes /page for the dispatched Worker
 			if (!customDomain || !host.endsWith(`.${customDomain}`)) {
-				const subdomain = path.substring(1).split("/")[0];
+				const subdomain = path.slice(1).split("/")[0];
 				const newUrl = new URL(c.req.url);
-				newUrl.pathname = path.substring(subdomain.length + 1) || "/";
+				newUrl.pathname = path.slice(subdomain.length + 1) || "/";
 				requestToForward = new Request(newUrl.toString(), {
 					method: c.req.method,
-					headers: c.req.headers,
-					body: c.req.body,
 				});
 			}
 
@@ -186,7 +186,7 @@ app.use("*", withDbAndInit, async (c, next) => {
 			// The dispatcher.get() returns a stub for the Worker with that name
 			const worker = c.env.dispatcher.get(project.subdomain);
 			return await worker.fetch(requestToForward);
-		} catch (e) {
+		} catch {
 			// Worker may not be deployed yet - deploy it from stored script content
 			await PutScriptInDispatchNamespace(
 				c.env,
@@ -197,13 +197,11 @@ app.use("*", withDbAndInit, async (c, next) => {
 
 			let requestToForward = c.req.raw;
 			if (!customDomain || !host.endsWith(`.${customDomain}`)) {
-				const subdomain = path.substring(1).split("/")[0];
+				const subdomain = path.slice(1).split("/")[0];
 				const newUrl = new URL(c.req.url);
-				newUrl.pathname = path.substring(subdomain.length + 1) || "/";
+				newUrl.pathname = path.slice(subdomain.length + 1) || "/";
 				requestToForward = new Request(newUrl.toString(), {
 					method: c.req.method,
-					headers: c.req.headers,
-					body: c.req.body,
 				});
 			}
 
@@ -231,7 +229,7 @@ app.get("/", (c) => {
  * Admin access - HTTP Basic auth with username "admin" and the
  * ADMIN_PASSWORD secret. Without the secret, the admin page is disabled.
  */
-const requireAdmin = async (c: any, next: any) => {
+const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
 	const password = c.env.ADMIN_PASSWORD;
 	if (!password) {
 		return c.text(
@@ -258,6 +256,32 @@ async function timingSafeEqualStrings(a: string, b: string) {
 	return crypto.subtle.timingSafeEqual(hashA, hashB);
 }
 
+const statusBadge = (status: string) => {
+	if (status === "active") {
+		return `<span class="status-badge status-active">Active</span>`;
+	}
+	if (
+		status === "pending" ||
+		status === "pending_validation" ||
+		status === "pending_issuance" ||
+		status === "pending_deployment"
+	) {
+		return `<span class="status-badge status-pending">${status.replaceAll("_", " ")}</span>`;
+	}
+	if (
+		status === "error" ||
+		status === "deleted" ||
+		status === "validation_timed_out" ||
+		status === "expired"
+	) {
+		return `<span class="status-badge status-error">${status.replaceAll("_", " ")}</span>`;
+	}
+	if (status === "-") {
+		return "-";
+	}
+	return `<span class="status-badge status-pending">${status.replaceAll("_", " ")}</span>`;
+};
+
 /*
  * Admin page - For debugging/management
  */
@@ -275,7 +299,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 	 * DB data with custom hostname status
 	 */
 	try {
-		const projects = (await FetchTable(c.var.db, "projects")) as Project[];
+		const projects = await GetAllProjects(c.var.db);
 		if (projects && projects.length > 0) {
 			body += `
         <div class="dataContainer">
@@ -296,9 +320,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 					: "-";
 				let hostnameStatus = "-";
 				let sslStatus = "-";
-				let hostnameErrors: string[] = [];
-				let sslErrors: string[] = [];
-				let sslMethod = "";
+				let hostnameErrors: Array<string> = [];
 
 				if (project.custom_hostname) {
 					try {
@@ -309,36 +331,13 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 						hostnameStatus = status.status;
 						sslStatus = status.ssl?.status || "-";
 						hostnameErrors = status.verification_errors || [];
-						sslErrors = status.ssl?.validation_errors || [];
-						sslMethod = status.ssl?.validation_method || "";
 					} catch {
 						hostnameStatus = "error";
 					}
 				}
 
-				const statusBadge = (status: string) => {
-					if (status === "active")
-						return `<span class="status-badge status-active">Active</span>`;
-					if (
-						status === "pending" ||
-						status === "pending_validation" ||
-						status === "pending_issuance" ||
-						status === "pending_deployment"
-					)
-						return `<span class="status-badge status-pending">${status.replace(/_/g, " ")}</span>`;
-					if (
-						status === "error" ||
-						status === "deleted" ||
-						status === "validation_timed_out" ||
-						status === "expired"
-					)
-						return `<span class="status-badge status-error">${status.replace(/_/g, " ")}</span>`;
-					if (status === "-") return "-";
-					return `<span class="status-badge status-pending">${status.replace(/_/g, " ")}</span>`;
-				};
-
 				// Helper to get user-friendly error message
-				const getFriendlyError = (errors: string[]) => {
+				const getFriendlyError = (errors: Array<string>) => {
 					const rawError = errors.join(" ").toLowerCase();
 
 					const fallbackOrigin =
@@ -364,7 +363,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 				};
 
 				// Helper to get user-friendly SSL status message
-				const getSSLMessage = (status: string, method: string) => {
+				const getSSLMessage = (status: string) => {
 					const sslFallbackOrigin =
 						c.env.FALLBACK_ORIGIN ||
 						(c.env.CUSTOM_DOMAIN
@@ -409,7 +408,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
               ${
 								hasSSLDetails
 									? `<div id="${rowId}-ssl" class="status-details${sslStatus === "validation_timed_out" || sslStatus === "expired" ? " error" : ""}" style="display: none;">
-                <div class="status-details-item">${getSSLMessage(sslStatus, sslMethod) || `Status: ${sslStatus.replace(/_/g, " ")}`}</div>
+                <div class="status-details-item">${getSSLMessage(sslStatus) || `Status: ${sslStatus.replaceAll("_", " ")}`}</div>
               </div>`
 									: ""
 							}
@@ -428,7 +427,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
           <p>No projects yet.</p>
         </div>`;
 		}
-	} catch (e) {
+	} catch {
 		body += `
       <div class="banner banner-info">
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg>
@@ -444,7 +443,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
 		body += `<div class="success-card-label" style="margin-top: 24px;">Dispatch Namespace: ${c.env.DISPATCH_NAMESPACE_NAME}</div>`;
 		if (scripts && scripts.length > 0) {
 			// Filter to only show relevant fields
-			const filteredScripts = scripts.map((script: any) => ({
+			const filteredScripts = scripts.map((script) => ({
 				id: script.id,
 				created_on: script.created_on,
 				modified_on: script.modified_on,
@@ -457,7 +456,7 @@ app.get("/admin", requireAdmin, withDbAndInit, async (c) => {
           <p>No scripts deployed yet.</p>
         </div>`;
 		}
-	} catch (e) {
+	} catch {
 		body += `
       <div class="success-card-label" style="margin-top: 24px;">Dispatch Namespace</div>
       <div class="banner banner-warning">
@@ -514,8 +513,19 @@ app.post("/projects", withDbAndInit, async (c) => {
 			);
 		}
 
-		const { name, subdomain, script_content, custom_hostname, assets } =
-			await c.req.json();
+		const {
+			name,
+			subdomain,
+			script_content = "",
+			custom_hostname,
+			assets,
+		} = await c.req.json<{
+			name?: string;
+			subdomain?: string;
+			script_content?: string;
+			custom_hostname?: string | null;
+			assets?: Array<AssetFile>;
+		}>();
 
 		// Validate input - either script_content OR assets required
 		if (!name || !subdomain) {
@@ -560,7 +570,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 		if (assets && assets.length > 0) {
 			// Validate assets have content
 			const validAssets = assets.filter(
-				(a: AssetFile) => a.path && a.content && a.content.length > 0,
+				(a) => a.path && a.content && a.content.length > 0,
 			);
 			if (validAssets.length === 0) {
 				return c.text(
@@ -570,7 +580,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 			}
 
 			// Check for index.html
-			const hasIndex = validAssets.some((a: AssetFile) => {
+			const hasIndex = validAssets.some((a) => {
 				const p = a.path.toLowerCase();
 				return p === "index.html" || p.endsWith("/index.html");
 			});
@@ -578,7 +588,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 			if (!hasIndex) {
 				const samplePaths = validAssets
 					.slice(0, 5)
-					.map((a: AssetFile) => a.path)
+					.map((a) => a.path)
 					.join(", ");
 				return c.text(
 					`No index.html found. Your site needs an index.html file. Found: ${samplePaths}${validAssets.length > 5 ? "..." : ""}`,
@@ -589,7 +599,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 			const deployResult = await PutScriptWithAssetsInDispatchNamespace(
 				c.env,
 				subdomain,
-				validAssets as AssetFile[],
+				validAssets,
 			);
 
 			if (!deployResult.success) {
@@ -616,7 +626,7 @@ app.post("/projects", withDbAndInit, async (c) => {
 		}
 
 		const project: Project = {
-			id: `project-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+			id: `project-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
 			name,
 			subdomain,
 			custom_hostname: custom_hostname || null,

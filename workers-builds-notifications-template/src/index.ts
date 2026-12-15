@@ -49,7 +49,7 @@ export default {
 				// Fetch additional data based on build status
 				let previewUrl: string | null = null;
 				let liveUrl: string | null = null;
-				let logs: string[] = [];
+				let logs: Array<string> = [];
 
 				if (status.isSucceeded) {
 					({ previewUrl, liveUrl } = await fetchBuildUrls(event, env));

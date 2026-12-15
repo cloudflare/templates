@@ -1,5 +1,5 @@
 import { env, SELF } from "cloudflare:test";
-import { beforeAll, describe, it, expect } from "vitest";
+import { beforeAll, describe, it, expect } from "vite-plus/test";
 import { ENRICHED_KEY } from "../src/lib/store";
 import type { Resource } from "../src/lib/types";
 
@@ -8,7 +8,7 @@ const BASE = "https://example.com";
 // Seed the enriched cache so the surfaces serve from KV instead of calling
 // Workers AI on every request. This keeps the suite fast and avoids incurring
 // AI usage charges during tests. (Per review feedback on #968.)
-const SEEDED: Resource[] = [
+const SEEDED: Array<Resource> = [
 	{
 		slug: "getting-started",
 		url: "https://example.com/docs/getting-started",
@@ -63,11 +63,11 @@ describe("Agent Visibility template", () => {
 	it("serves /index.json as a typed index over the same store", async () => {
 		const res = await SELF.fetch(`${BASE}/index.json`);
 		expect(res.status).toBe(200);
-		const json = (await res.json()) as {
+		const json = await res.json<{
 			protocol: string;
 			surfaces: Record<string, string>;
 			pages: Array<{ slug: string; title: string; sources: unknown }>;
-		};
+		}>();
 		expect(json.protocol).toContain("agent-visibility");
 		expect(json.surfaces).toHaveProperty("llmsTxt");
 		expect(json.pages.length).toBeGreaterThan(0);
@@ -109,7 +109,7 @@ describe("Agent Visibility template", () => {
 		const res = await SELF.fetch(`${BASE}/jsonld`);
 		expect(res.status).toBe(200);
 		expect(res.headers.get("content-type")).toContain("application/ld+json");
-		const json = (await res.json()) as Record<string, unknown>;
+		const json = await res.json<{ "@type": string; "@context"?: string }>();
 		expect(json["@context"]).toBe("https://schema.org");
 		expect(json["@type"]).toBe("WebSite");
 	});
@@ -118,18 +118,18 @@ describe("Agent Visibility template", () => {
 		const res = await SELF.fetch(`${BASE}/pricing.jsonld`);
 		expect(res.status).toBe(200);
 		expect(res.headers.get("content-type")).toContain("application/ld+json");
-		const json = (await res.json()) as Record<string, unknown>;
+		const json = await res.json<{ "@type": string; "@context"?: string }>();
 		expect(json["@type"]).toBe("Article");
 	});
 
 	it("lists surfaces and resources through the API", async () => {
 		const site = await SELF.fetch(`${BASE}/api/site`);
 		expect(site.status).toBe(200);
-		const siteJson = (await site.json()) as { surfaces: unknown[] };
+		const siteJson = await site.json<{ surfaces: Array<unknown> }>();
 		expect(siteJson.surfaces.length).toBeGreaterThanOrEqual(5);
 
 		const list = await SELF.fetch(`${BASE}/api/resources`);
-		const listJson = (await list.json()) as { count: number };
+		const listJson = await list.json<{ count: number }>();
 		expect(listJson.count).toBeGreaterThan(0);
 	});
 
@@ -145,7 +145,7 @@ describe("Agent Visibility template", () => {
 	it("rejects unauthenticated refresh requests", async () => {
 		const res = await SELF.fetch(`${BASE}/api/refresh`, { method: "POST" });
 		expect(res.status).toBe(401);
-		const json = (await res.json()) as { error: string };
+		const json = await res.json<{ error: string }>();
 		expect(json.error).toContain("Unauthorized");
 	});
 
@@ -176,7 +176,7 @@ describe("Agent Visibility template", () => {
 			}),
 		});
 		expect(res.status).toBe(201);
-		const created = (await res.json()) as { slug: string };
+		const created = await res.json<{ slug: string }>();
 		expect(created.slug).toBe("changelog");
 
 		const md = await SELF.fetch(`${BASE}/changelog.md`);
@@ -191,7 +191,7 @@ describe("Agent Visibility template", () => {
 			headers: { authorization: "Bearer test-token" },
 		});
 		expect(res.status).toBe(200);
-		const json = (await res.json()) as { ok: boolean; message: string };
+		const json = await res.json<{ ok: boolean; message: string }>();
 		expect(json.ok).toBe(true);
 		expect(json.message).toContain("Cache cleared");
 		expect(await env.VISIBILITY_CACHE.get(ENRICHED_KEY)).toBeNull();

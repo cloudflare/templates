@@ -1,0 +1,10 @@
+packages:
+  - "."
+
+overrides:
+  vitest: 5.1.2
+
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - workerd

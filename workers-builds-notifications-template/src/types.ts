@@ -81,7 +81,7 @@ export interface SubdomainResponse {
 
 export interface LogsResponse {
 	result?: {
-		lines?: [number, string][];
+		lines?: Array<[number, string]>;
 		truncated?: boolean;
 		cursor?: string;
 	};

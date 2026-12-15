@@ -18,7 +18,7 @@ function base64UrlEncode(data: BufferSource): string {
 		? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
 		: new Uint8Array(data);
 	const base64 = btoa(String.fromCharCode(...bytes));
-	return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+	return base64.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 /**
@@ -26,9 +26,9 @@ function base64UrlEncode(data: BufferSource): string {
  */
 function base64UrlDecode(str: string): Uint8Array {
 	// Add padding back
-	const paddedStr = str + "==".substring(0, (4 - (str.length % 4)) % 4);
+	const paddedStr = str + "==".slice(0, (4 - (str.length % 4)) % 4);
 	// Replace URL-safe characters
-	const base64 = paddedStr.replace(/-/g, "+").replace(/_/g, "/");
+	const base64 = paddedStr.replaceAll("-", "+").replaceAll("_", "/");
 	// Decode
 	const binary = atob(base64);
 	const bytes = new Uint8Array(binary.length);
@@ -64,7 +64,7 @@ async function importSecretKey(secret: string): Promise<CryptoKey> {
 		keyData,
 		{ name: "HMAC", hash: "SHA-256" },
 		false,
-		["sign", "verify"]
+		["sign", "verify"],
 	);
 }
 
@@ -76,7 +76,7 @@ async function importSecretKey(secret: string): Promise<CryptoKey> {
  */
 export async function generateJWT(
 	secret: string,
-	expiresInSeconds: number = 3600
+	expiresInSeconds: number = 3600,
 ): Promise<string> {
 	const now = Math.floor(Date.now() / 1000);
 
@@ -95,10 +95,10 @@ export async function generateJWT(
 
 	// Encode header and payload
 	const encodedHeader = base64UrlEncode(
-		stringToArrayBuffer(JSON.stringify(header))
+		stringToArrayBuffer(JSON.stringify(header)),
 	);
 	const encodedPayload = base64UrlEncode(
-		stringToArrayBuffer(JSON.stringify(payload))
+		stringToArrayBuffer(JSON.stringify(payload)),
 	);
 
 	// Create signature
@@ -107,12 +107,25 @@ export async function generateJWT(
 	const signatureBuffer = await crypto.subtle.sign(
 		"HMAC",
 		key,
-		stringToArrayBuffer(dataToSign)
+		stringToArrayBuffer(dataToSign),
 	);
 	const encodedSignature = base64UrlEncode(signatureBuffer);
 
 	// Return complete JWT
 	return `${dataToSign}.${encodedSignature}`;
+}
+
+function isJWTPayload(value: unknown): value is JWTPayload {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"paid" in value &&
+		typeof value.paid === "boolean" &&
+		"iat" in value &&
+		typeof value.iat === "number" &&
+		"exp" in value &&
+		typeof value.exp === "number"
+	);
 }
 
 /**
@@ -123,7 +136,7 @@ export async function generateJWT(
  */
 export async function verifyJWT(
 	token: string,
-	secret: string
+	secret: string,
 ): Promise<JWTPayload | null> {
 	try {
 		// Split token into parts
@@ -143,7 +156,7 @@ export async function verifyJWT(
 			"HMAC",
 			key,
 			signatureBuffer,
-			stringToArrayBuffer(dataToVerify)
+			stringToArrayBuffer(dataToVerify),
 		);
 
 		if (!isValid) {
@@ -153,7 +166,10 @@ export async function verifyJWT(
 		// Decode and parse payload
 		const payloadBuffer = base64UrlDecode(encodedPayload);
 		const payloadStr = arrayBufferToString(payloadBuffer);
-		const payload = JSON.parse(payloadStr) as JWTPayload;
+		const payload: unknown = JSON.parse(payloadStr);
+		if (!isJWTPayload(payload)) {
+			return null;
+		}
 
 		// Check expiration
 		const now = Math.floor(Date.now() / 1000);

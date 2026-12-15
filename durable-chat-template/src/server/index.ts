@@ -1,18 +1,15 @@
-import {
-	type Connection,
-	Server,
-	type WSMessage,
-	routePartykitRequest,
-} from "partyserver";
+import { Server, routePartykitRequest } from "partyserver";
+import type { Connection, WSMessage } from "partyserver";
 
+import { parseMessage } from "../shared";
 import type { ChatMessage, Message } from "../shared";
 
 export class Chat extends Server<Env> {
 	static options = { hibernate: true };
 
-	messages = [] as ChatMessage[];
+	messages = [] as Array<ChatMessage>;
 
-	broadcastMessage(message: Message, exclude?: string[]) {
+	broadcastMessage(message: Message, exclude?: Array<string>) {
 		this.broadcast(JSON.stringify(message), exclude);
 	}
 
@@ -27,8 +24,8 @@ export class Chat extends Server<Env> {
 
 		// load the messages from the database
 		this.messages = this.ctx.storage.sql
-			.exec(`SELECT * FROM messages`)
-			.toArray() as ChatMessage[];
+			.exec<ChatMessage>(`SELECT * FROM messages`)
+			.toArray();
 	}
 
 	onConnect(connection: Connection) {
@@ -67,12 +64,9 @@ export class Chat extends Server<Env> {
 	}
 
 	onMessage(connection: Connection, message: WSMessage) {
-		// let's broadcast the raw message to everyone else
-		this.broadcast(message);
-
-		// let's update our local messages store
-		const parsed = JSON.parse(message as string) as Message;
-		if (parsed.type === "add" || parsed.type === "update") {
+		const parsed = parseMessage(message);
+		if (parsed && (parsed.type === "add" || parsed.type === "update")) {
+			this.broadcastMessage(parsed);
 			this.saveMessage(parsed);
 		}
 	}

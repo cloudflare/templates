@@ -60,7 +60,7 @@ function getMerchantConfig(env: Env) {
 		shippingPolicy: env.SHIPPING_POLICY || "",
 		returnPolicy: env.RETURN_POLICY || "",
 		vertical: env.MERCHANT_VERTICAL || "general retail",
-		cacheTtl: parseInt(env.ENRICHMENT_CACHE_TTL || "3600", 10),
+		cacheTtl: Number.parseInt(env.ENRICHMENT_CACHE_TTL || "3600", 10),
 	};
 }
 
@@ -73,21 +73,22 @@ const KV_CACHE_KEY = "enriched-catalog";
 async function getEnrichedCatalog(
 	env: Env,
 	ctx?: Pick<ExecutionContext, "waitUntil">,
-): Promise<EnrichedProduct[]> {
+): Promise<Array<EnrichedProduct>> {
 	const config = getMerchantConfig(env);
 	const cacheTtlSeconds = config.cacheTtl;
 
 	// Try KV cache first
-	const cached = (await env.ENRICHMENT_CACHE.get(KV_CACHE_KEY, "json")) as
-		| EnrichedProduct[]
-		| null;
+	const cached = await env.ENRICHMENT_CACHE.get<Array<EnrichedProduct>>(
+		KV_CACHE_KEY,
+		"json",
+	);
 	if (cached) {
 		console.log(`[Cache] Serving ${cached.length} products from KV cache`);
 		return cached;
 	}
 
 	// Fetch from Shopify if configured, otherwise fall back to sample catalog
-	let catalog: RawProduct[];
+	let catalog: Array<RawProduct>;
 	if (env.SHOPIFY_STORE_DOMAIN) {
 		try {
 			catalog = await fetchShopifyCatalog(
@@ -97,9 +98,9 @@ async function getEnrichedCatalog(
 			console.log(
 				`[Catalog] Fetched ${catalog.length} products from Shopify (${env.SHOPIFY_STORE_DOMAIN})`,
 			);
-		} catch (err) {
+		} catch (error) {
 			console.log(
-				`[Catalog] Shopify fetch failed, using sample catalog: ${err}`,
+				`[Catalog] Shopify fetch failed, using sample catalog: ${error}`,
 			);
 			catalog = getCatalogWithLiveInventory();
 		}
@@ -109,7 +110,7 @@ async function getEnrichedCatalog(
 	}
 
 	// Enrich with Workers AI, or fall back to rule-based enrichment
-	let enriched: EnrichedProduct[];
+	let enriched: Array<EnrichedProduct>;
 	if (env.AI) {
 		try {
 			enriched = await enrichCatalog(
@@ -121,8 +122,8 @@ async function getEnrichedCatalog(
 			console.log(
 				`[Enrichment] AI enrichment complete for ${enriched.length} products`,
 			);
-		} catch (err) {
-			console.log(`[Enrichment] AI call failed, using fallback: ${err}`);
+		} catch (error) {
+			console.log(`[Enrichment] AI call failed, using fallback: ${error}`);
 			enriched = catalog.map(fallbackEnrichment);
 		}
 	} else {
@@ -168,7 +169,7 @@ interface MerchantConfig {
 }
 
 function generateLlmsTxt(
-	products: EnrichedProduct[],
+	products: Array<EnrichedProduct>,
 	full: boolean,
 	config: MerchantConfig,
 ): string {
@@ -215,7 +216,7 @@ function generateLlmsTxt(
 			}
 			txt += `- **Specs**:\n`;
 			for (const [key, val] of Object.entries(product.specs)) {
-				txt += `  - ${key.replace(/_/g, " ")}: ${val}\n`;
+				txt += `  - ${key.replaceAll("_", " ")}: ${val}\n`;
 			}
 		}
 
@@ -332,7 +333,7 @@ app.get("/api", (c) => {
 // Raw (pre-enrichment) catalog — used by the built-in UI to visualize
 // what Workers AI adds on top of the merchant's source data.
 app.get("/api/raw-catalog", async (c) => {
-	let catalog: RawProduct[];
+	let catalog: Array<RawProduct>;
 	if (c.env.SHOPIFY_STORE_DOMAIN) {
 		try {
 			catalog = await fetchShopifyCatalog(

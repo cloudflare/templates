@@ -26,7 +26,11 @@ export class NLWebDropdownChat {
 			sessionStorage.setItem("nlweb-endpoint", config.endpoint);
 		}
 
-		this.init();
+		this.init().catch(
+			/** @param {unknown} error */ (error) => {
+				console.error("Error initializing dropdown chat:", error);
+			},
+		);
 	}
 
 	async init() {
@@ -341,7 +345,9 @@ export class NLWebDropdownChat {
 
 	handleSearch() {
 		const query = this.searchInput.value.trim();
-		if (!query) return;
+		if (!query) {
+			return;
+		}
 
 		this.searchInput.value = "";
 		this.showDropdown();
@@ -394,7 +400,7 @@ export class NLWebDropdownChat {
 			const title = document.createElement("div");
 			title.className = `${this.config.cssPrefix}-conversation-title`;
 			title.textContent = conv.title;
-			item.appendChild(title);
+			item.append(title);
 
 			const deleteBtn = document.createElement("button");
 			deleteBtn.className = `${this.config.cssPrefix}-conversation-delete`;
@@ -404,7 +410,7 @@ export class NLWebDropdownChat {
 				e.stopPropagation();
 				this.deleteConversation(conv.id);
 			});
-			item.appendChild(deleteBtn);
+			item.append(deleteBtn);
 
 			item.addEventListener("click", (e) => {
 				e.stopPropagation();
@@ -426,14 +432,14 @@ export class NLWebDropdownChat {
 				item.classList.add("active");
 			});
 
-			this.dropdownConversationsList.appendChild(item);
+			this.dropdownConversationsList.append(item);
 		});
 
 		if (siteConversations.length === 0) {
 			const emptyMessage = document.createElement("div");
 			emptyMessage.className = `${this.config.cssPrefix}-empty-conversations`;
 			emptyMessage.textContent = "No past conversations";
-			this.dropdownConversationsList.appendChild(emptyMessage);
+			this.dropdownConversationsList.append(emptyMessage);
 		}
 	}
 
@@ -476,7 +482,7 @@ export class NLWebDropdownChat {
 			);
 			this.messagesContainer.innerHTML = "";
 			if (closeButton) {
-				this.messagesContainer.appendChild(closeButton);
+				this.messagesContainer.append(closeButton);
 			}
 		}
 
@@ -503,7 +509,9 @@ export class NLWebDropdownChat {
 	}
 
 	updateRememberedItems() {
-		if (!this.rememberedList || !this.chatInterface) return;
+		if (!this.rememberedList || !this.chatInterface) {
+			return;
+		}
 
 		this.rememberedList.innerHTML = "";
 
@@ -514,7 +522,7 @@ export class NLWebDropdownChat {
 			const emptyMessage = document.createElement("div");
 			emptyMessage.className = `${this.config.cssPrefix}-empty-remembered`;
 			emptyMessage.textContent = "No remembered items";
-			this.rememberedList.appendChild(emptyMessage);
+			this.rememberedList.append(emptyMessage);
 			return;
 		}
 
@@ -526,7 +534,7 @@ export class NLWebDropdownChat {
 			const itemContent = document.createElement("div");
 			itemContent.className = `${this.config.cssPrefix}-remembered-content`;
 			itemContent.textContent = item;
-			itemElement.appendChild(itemContent);
+			itemElement.append(itemContent);
 
 			const removeBtn = document.createElement("button");
 			removeBtn.className = `${this.config.cssPrefix}-remembered-remove`;
@@ -536,9 +544,9 @@ export class NLWebDropdownChat {
 				e.stopPropagation();
 				this.removeRememberedItem(index);
 			});
-			itemElement.appendChild(removeBtn);
+			itemElement.append(removeBtn);
 
-			this.rememberedList.appendChild(itemElement);
+			this.rememberedList.append(itemElement);
 		});
 	}
 

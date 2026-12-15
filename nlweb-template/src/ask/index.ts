@@ -1,6 +1,8 @@
+import { z } from "zod";
 import markdown from "markdown-to-text";
 import { decontextualize, decontextualizeStreaming } from "./decontextualize";
-import { StreamingWrapper } from "./stream-wrapper";
+import { errorMessage, StreamingWrapper } from "./stream-wrapper";
+import { askParams } from "./types";
 import type { ResultBatch, MessageResponse, Params } from "./types";
 import { summarize, summarizeStreaming } from "./summarize";
 
@@ -12,20 +14,19 @@ export const handleAsk = async (
 	ctx: ExecutionContext,
 ) => {
 	const url = new URL(request.url);
-	let params = Object.fromEntries(url.searchParams) as Params;
+	let params = askParams.parse(Object.fromEntries(url.searchParams));
 
 	if (request.method === "POST") {
 		try {
 			const contentType = request.headers.get("content-type") || "";
 			if (contentType.includes("application/json")) {
-				const bodyData = await request.json();
-				params = bodyData as Params;
+				params = askParams.parse(await request.json());
 			} else if (contentType.includes("application/x-www-form-urlencoded")) {
 				const formData = await request.formData();
-				params = Object.fromEntries(formData) as Params;
+				params = askParams.parse(Object.fromEntries(formData));
 			}
-		} catch (e) {
-			console.warn(`Failed to parse POST body: ${(e as Error).message}`);
+		} catch (error) {
+			console.warn(`Failed to parse POST body: ${errorMessage(error)}`);
 		}
 	}
 
@@ -58,7 +59,7 @@ export const handleDefault = async (rag: AutoRAG, params: Params, env: Env) => {
 		});
 
 		const res = await rag.search({
-			query: decontextualizedQuery as string,
+			query: decontextualizedQuery,
 		});
 
 		const results = res.data.map((item) => ({
@@ -69,7 +70,7 @@ export const handleDefault = async (rag: AutoRAG, params: Params, env: Env) => {
 			score: item.score,
 			description: markdown(joinChunks(item))
 				.replaceAll(/[\r\n]{2,}/g, "")
-				.substring(0, 420),
+				.slice(0, 420),
 		}));
 
 		return Response.json({
@@ -106,13 +107,22 @@ export const handleDefault = async (rag: AutoRAG, params: Params, env: Env) => {
 	);
 };
 
+// Some search results include nested file metadata, others only scalar attributes.
+const fileMetadata = z
+	.object({
+		title: z.string().optional().catch(undefined),
+		description: z.string().optional().catch(undefined),
+		image: z.unknown().optional(),
+	})
+	.catch({});
+
 const handleStreaming = async (
 	rag: AutoRAG,
 	params: Params,
 	env: Env,
 	ctx: ExecutionContext,
 ) => {
-	const { readable, writable } = new TransformStream();
+	const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
 	const wrapper = new StreamingWrapper(writable);
 
 	const streamLogic = async () => {
@@ -150,32 +160,32 @@ const handleStreaming = async (
 
 					const result: ResultBatch = {
 						message_type: "result_batch",
-						results: res.data.map((item) => ({
-							name: item.filename,
-							url: item.filename,
-							site: item.filename,
-							siteUrl: item.filename,
-							score: item.score,
-							description: markdown(joinChunks(item))
+						results: res.data.map((item) => {
+							const file = fileMetadata.parse(item.attributes?.file);
+							const description = markdown(joinChunks(item))
 								.replaceAll("\n", " ")
-								.substring(0, 420),
-							schema_object: {
-								"@context": "http://schema.org/",
-								"@type": "ProductGroup",
-								"@id": "#social-preview",
-								name: item.attributes?.file?.title || "Social Preview",
-								brand: {
-									"@type": "Brand",
-									name: "Cloudflare",
+								.slice(0, 420);
+							return {
+								name: item.filename,
+								url: item.filename,
+								site: item.filename,
+								siteUrl: item.filename,
+								score: item.score,
+								description,
+								schema_object: {
+									"@context": "http://schema.org/",
+									"@type": "ProductGroup",
+									"@id": "#social-preview",
+									name: file.title || "Social Preview",
+									brand: {
+										"@type": "Brand",
+										name: "Cloudflare",
+									},
+									description: file.description || description,
+									image: file.image,
 								},
-								description:
-									item.attributes?.file?.description ||
-									markdown(joinChunks(item))
-										.replaceAll("\n", " ")
-										.substring(0, 420),
-								image: item.attributes?.file?.image,
-							},
-						})),
+							};
+						}),
 					};
 
 					if (params.generate_mode === "summarize") {
@@ -189,17 +199,7 @@ const handleStreaming = async (
 
 					await wrapper.writeStream(result);
 				} catch (error) {
-					await wrapper.writeStream({
-						message_type: "error",
-						message:
-							(error as Error).message || "An unexpected error occurred.",
-					});
-					await wrapper.writeStream({
-						message_type: "summary",
-						message:
-							(error as Error).message || "An unexpected error occurred.",
-						query_id: "",
-					});
+					await wrapper.writeError(error);
 				}
 
 				// You can add other messages here, like a summary if needed.
@@ -215,18 +215,9 @@ const handleStreaming = async (
 			await wrapper.writeStream({
 				message_type: "complete",
 			});
-		} catch (error: any) {
+		} catch (error) {
 			console.error("Error during streaming:", error);
-			// In case of an error, write an error message to the stream
-			await wrapper.writeStream({
-				message_type: "error",
-				message: error.message || "An unexpected error occurred.",
-			});
-			await wrapper.writeStream({
-				message_type: "summary",
-				message: error.message || "An unexpected error occurred.",
-				query_id: "",
-			});
+			await wrapper.writeError(error);
 		} finally {
 			// CRITICAL: Always close the writer to end the stream.
 			await wrapper.close();

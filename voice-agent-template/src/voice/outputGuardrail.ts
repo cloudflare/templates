@@ -15,7 +15,7 @@ export type OutputGuardrailResult =
 			text: string | null;
 			notify: boolean;
 			message: string;
-			categories?: readonly string[];
+			categories?: ReadonlyArray<string>;
 	  }
 	| { outcome: "aborted"; text: null };
 
@@ -32,17 +32,19 @@ function suppressWithFallback(
 	state: OutputGuardrailState,
 	outcome: "blocked" | "error",
 	message: string,
-	categories?: readonly string[],
+	categories?: ReadonlyArray<string>,
 ): OutputGuardrailResult {
 	state.blocked = true;
 	const notify = !state.fallbackUsed;
-	if (notify) state.fallbackUsed = true;
+	if (notify) {
+		state.fallbackUsed = true;
+	}
 	return {
 		outcome,
 		text: notify ? BLOCKED_OUTPUT_FALLBACK : null,
 		notify,
 		message,
-		...(categories ? { categories } : {}),
+		...(categories && { categories }),
 	};
 }
 
@@ -52,7 +54,9 @@ export async function guardVoiceOutput(
 	signal: AbortSignal,
 	check: (text: string, signal: AbortSignal) => Promise<GuardrailResult>,
 ): Promise<OutputGuardrailResult> {
-	if (signal.aborted) return { outcome: "aborted", text: null };
+	if (signal.aborted) {
+		return { outcome: "aborted", text: null };
+	}
 	if (state.blocked) {
 		return {
 			outcome: "blocked",
@@ -64,8 +68,12 @@ export async function guardVoiceOutput(
 
 	try {
 		const result = await check(text, signal);
-		if (signal.aborted) return { outcome: "aborted", text: null };
-		if (result.safe) return { outcome: "allowed", text };
+		if (signal.aborted) {
+			return { outcome: "aborted", text: null };
+		}
+		if (result.safe) {
+			return { outcome: "allowed", text };
+		}
 		return suppressWithFallback(
 			state,
 			"blocked",

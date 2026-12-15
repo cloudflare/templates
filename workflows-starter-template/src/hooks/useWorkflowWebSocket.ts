@@ -1,10 +1,34 @@
 import { useEffect, useReducer } from "react";
-import type {
-	WorkflowState,
-	WorkflowUpdateMessage,
-	StepStatus,
-} from "../types";
+import type { WorkflowState, WorkflowUpdateMessage } from "../types";
 import { WORKFLOW_STEPS } from "../types";
+
+function isWorkflowUpdate(value: unknown): value is WorkflowUpdateMessage {
+	return (
+		!!value &&
+		typeof value === "object" &&
+		"type" in value &&
+		value.type === "workflow_update" &&
+		"timestamp" in value &&
+		typeof value.timestamp === "number" &&
+		"currentStep" in value &&
+		(value.currentStep === null || typeof value.currentStep === "string") &&
+		"workflowStatus" in value &&
+		(value.workflowStatus === "running" ||
+			value.workflowStatus === "completed" ||
+			value.workflowStatus === "error") &&
+		"stepStatuses" in value &&
+		value.stepStatuses !== null &&
+		typeof value.stepStatuses === "object" &&
+		Object.values(value.stepStatuses).every(
+			(status: unknown) =>
+				status === "pending" ||
+				status === "running" ||
+				status === "waiting" ||
+				status === "completed" ||
+				status === "error",
+		)
+	);
+}
 
 type Action =
 	| { type: "CONNECTED" }
@@ -16,7 +40,7 @@ const initialState: WorkflowState = {
 	instanceId: null,
 	currentStep: null,
 	stepStatuses: Object.fromEntries(
-		WORKFLOW_STEPS.map((step) => [step.name, "pending" as StepStatus]),
+		WORKFLOW_STEPS.map((step) => [step.name, "pending"]),
 	),
 	workflowStatus: "idle",
 	wsConnected: false,
@@ -75,9 +99,12 @@ export function useWorkflowWebSocket(instanceId: string | null): WorkflowState {
 
 		ws.onmessage = (event) => {
 			try {
-				const data = JSON.parse(event.data);
+				if (typeof event.data !== "string") {
+					return;
+				}
+				const data: unknown = JSON.parse(event.data);
 
-				if (data.type === "workflow_update") {
+				if (isWorkflowUpdate(data)) {
 					dispatch({ type: "UPDATE", payload: data });
 				}
 			} catch {

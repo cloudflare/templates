@@ -101,16 +101,16 @@ export interface AgentAnalyticsSummary {
 	merchantName: string;
 	totalEvents: number;
 	uniqueAgents: number;
-	agentBreakdown: AgentProfile[];
-	topProducts: ProductAnalytics[];
+	agentBreakdown: Array<AgentProfile>;
+	topProducts: Array<ProductAnalytics>;
 	funnel: FunnelMetrics;
 	contentQuality: ContentQualityMetrics;
 	topSearchQueries: Array<{ query: string; count: number }>;
 	revenue: RevenueMetrics;
-	agentJourneys: AgentJourney[];
+	agentJourneys: Array<AgentJourney>;
 	security: SecurityMetrics;
 	demandSignals: DemandSignals;
-	insights: Insight[];
+	insights: Array<Insight>;
 	trustBreakdown: TrustBreakdown;
 }
 
@@ -164,7 +164,7 @@ export interface ProductAnalytics {
 	successfulCheckouts: number;
 	conversionRate: number;
 	estimatedRevenue: number;
-	viewedNotPurchased: string[];
+	viewedNotPurchased: Array<string>;
 }
 
 export interface FunnelMetrics {
@@ -220,7 +220,7 @@ export interface AgentJourney {
 	agentName: string | null;
 	network: string | null;
 	verified: boolean;
-	steps: JourneyStep[];
+	steps: Array<JourneyStep>;
 	journeySummary: string;
 	sessionDurationMinutes: number;
 	isReturnVisitor: boolean;
@@ -235,7 +235,7 @@ export interface SecurityMetrics {
 	blockedCheckouts: number;
 	totalCheckoutAttempts: number;
 	checkoutBlockRate: number;
-	unverifiedHighValueAttempts: SecurityEvent[];
+	unverifiedHighValueAttempts: Array<SecurityEvent>;
 }
 
 export interface SecurityEvent {
@@ -247,10 +247,10 @@ export interface SecurityEvent {
 }
 
 export interface DemandSignals {
-	convertedQueries: QueryOutcome[];
-	browseOnlyQueries: QueryOutcome[];
-	bouncedQueries: QueryOutcome[];
-	unmatchedDemand: QueryOutcome[];
+	convertedQueries: Array<QueryOutcome>;
+	browseOnlyQueries: Array<QueryOutcome>;
+	bouncedQueries: Array<QueryOutcome>;
+	unmatchedDemand: Array<QueryOutcome>;
 }
 
 export interface QueryOutcome {
@@ -258,7 +258,7 @@ export interface QueryOutcome {
 	agentName: string;
 	outcome: "purchased" | "browsed" | "bounced" | "blocked" | "unmatched";
 	itemsPurchased?: number;
-	productsViewed?: string[];
+	productsViewed?: Array<string>;
 }
 
 export interface Insight {

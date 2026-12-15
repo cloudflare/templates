@@ -14,7 +14,7 @@ export interface BotEntry {
 	name: string;
 	operator: string;
 	category: string;
-	detectionIds: number[];
+	detectionIds: Array<number>;
 }
 
 export const BOTS: Record<string, BotEntry> = {
@@ -25,13 +25,13 @@ export const BOTS: Record<string, BotEntry> = {
 		name: "Googlebot",
 		operator: "Google",
 		category: "Search Engine Crawler",
-		detectionIds: [120623194, 33554459],
+		detectionIds: [120_623_194, 33_554_459],
 	},
 	"Google-CloudVertexBot": {
 		name: "Google-CloudVertexBot",
 		operator: "Google",
 		category: "AI Crawler",
-		detectionIds: [133730073, 33564321],
+		detectionIds: [133_730_073, 33_564_321],
 	},
 
 	// =========================================================================
@@ -41,7 +41,7 @@ export const BOTS: Record<string, BotEntry> = {
 		name: "BingBot",
 		operator: "Microsoft",
 		category: "Search Engine Crawler",
-		detectionIds: [117479730, 33554461],
+		detectionIds: [117_479_730, 33_554_461],
 	},
 
 	// =========================================================================
@@ -51,25 +51,25 @@ export const BOTS: Record<string, BotEntry> = {
 		name: "GPTBot",
 		operator: "OpenAI",
 		category: "AI Crawler",
-		detectionIds: [123815556, 33563875],
+		detectionIds: [123_815_556, 33_563_875],
 	},
 	"ChatGPT agent": {
 		name: "ChatGPT agent",
 		operator: "OpenAI",
 		category: "AI Assistant",
-		detectionIds: [129220581],
+		detectionIds: [129_220_581],
 	},
 	"ChatGPT-User": {
 		name: "ChatGPT-User",
 		operator: "OpenAI",
 		category: "AI Assistant",
-		detectionIds: [132995013, 33563857],
+		detectionIds: [132_995_013, 33_563_857],
 	},
 	"OAI-SearchBot": {
 		name: "OAI-SearchBot",
 		operator: "OpenAI",
 		category: "AI Search",
-		detectionIds: [126255384, 33563986],
+		detectionIds: [126_255_384, 33_563_986],
 	},
 
 	// =========================================================================
@@ -79,19 +79,19 @@ export const BOTS: Record<string, BotEntry> = {
 		name: "ClaudeBot",
 		operator: "Anthropic",
 		category: "AI Crawler",
-		detectionIds: [33563859],
+		detectionIds: [33_563_859],
 	},
 	"Claude-SearchBot": {
 		name: "Claude-SearchBot",
 		operator: "Anthropic",
 		category: "AI Search",
-		detectionIds: [33564301],
+		detectionIds: [33_564_301],
 	},
 	"Claude-User": {
 		name: "Claude-User",
 		operator: "Anthropic",
 		category: "AI Assistant",
-		detectionIds: [33564303],
+		detectionIds: [33_564_303],
 	},
 
 	// =========================================================================
@@ -101,13 +101,13 @@ export const BOTS: Record<string, BotEntry> = {
 		name: "PerplexityBot",
 		operator: "Perplexity",
 		category: "AI Search",
-		detectionIds: [33563889],
+		detectionIds: [33_563_889],
 	},
 	"Perplexity-User": {
 		name: "Perplexity-User",
 		operator: "Perplexity",
 		category: "AI Assistant",
-		detectionIds: [33564371],
+		detectionIds: [33_564_371],
 	},
 
 	// =========================================================================
@@ -117,18 +117,18 @@ export const BOTS: Record<string, BotEntry> = {
 		name: "FacebookBot",
 		operator: "Meta",
 		category: "AI Crawler",
-		detectionIds: [33563972],
+		detectionIds: [33_563_972],
 	},
 	"Meta-ExternalAgent": {
 		name: "Meta-ExternalAgent",
 		operator: "Meta",
 		category: "AI Crawler",
-		detectionIds: [124581738, 33563982],
+		detectionIds: [124_581_738, 33_563_982],
 	},
 	"Meta-ExternalFetcher": {
 		name: "Meta-ExternalFetcher",
 		operator: "Meta",
 		category: "AI Assistant",
-		detectionIds: [132272919, 33563980],
+		detectionIds: [132_272_919, 33_563_980],
 	},
 };

@@ -1,5 +1,5 @@
 import { D1CreateEndpoint } from "chanfana";
-import { HandleArgs } from "../../types";
+import type { HandleArgs } from "../../types";
 import { TaskModel } from "./base";
 
 export class TaskCreate extends D1CreateEndpoint<HandleArgs> {

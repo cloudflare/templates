@@ -1,7 +1,7 @@
-import { useLoaderData } from "react-router";
 import BookDetail from "../components/BookDetail";
 
-export async function loader({ params, request, context }) {
+/** @param {import("./+types/bookId").Route.LoaderArgs} args */
+export async function loader({ params, context }) {
 	const { bookId } = params;
 
 	try {
@@ -18,11 +18,11 @@ export async function loader({ params, request, context }) {
 		]);
 
 		// Check for errors in the responses
-		if (bookData.error || bookData.status === 404) {
+		if (bookData.error !== undefined || bookData.status === 404) {
 			throw new Response("Book not found", { status: 404 });
 		}
 
-		if (relatedData.error || relatedData.status === 404) {
+		if (relatedData.error !== undefined || relatedData.status === 404) {
 			throw new Response("Related books not found", { status: 404 });
 		}
 
@@ -34,8 +34,8 @@ export async function loader({ params, request, context }) {
 		};
 	} catch (error) {
 		console.error("[BookId Loader] Error in book detail loader:", {
-			error: error.message,
-			stack: error.stack,
+			error: error instanceof Error ? error.message : String(error),
+			stack: error instanceof Error ? error.stack : undefined,
 			bookId,
 			timestamp: new Date().toISOString(),
 		});
@@ -43,8 +43,7 @@ export async function loader({ params, request, context }) {
 	}
 }
 
-export default function BookDetailRoute() {
-	const bookDetail = useLoaderData();
-
+/** @param {import("./+types/bookId").Route.ComponentProps} props */
+export default function BookDetailRoute({ loaderData: bookDetail }) {
 	return <BookDetail bookData={bookDetail} />;
 }

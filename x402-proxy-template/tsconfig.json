@@ -8,8 +8,13 @@
 		"lib": ["ESNext"],
 		"jsx": "react-jsx",
 		"jsxImportSource": "hono/jsx",
-		"types": ["./worker-configuration.d.ts"]
+		"types": ["./worker-configuration.d.ts", "node"]
 	},
-	"include": ["src/**/*", "test-client.ts", "worker-configuration.d.ts"],
+	"include": [
+		"src/**/*",
+		"test-client.ts",
+		"test/**/*.ts",
+		"worker-configuration.d.ts"
+	],
 	"exclude": ["node_modules", "dist", ".wrangler"]
 }

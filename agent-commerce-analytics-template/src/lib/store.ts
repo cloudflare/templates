@@ -80,7 +80,7 @@ export const MAX_BATCH_EVENTS = 500;
 
 function eventKey(timestamp: string): string {
 	// Reversed-time prefix so `list()` returns most recent first.
-	const reversed = (9999999999999 - new Date(timestamp).getTime())
+	const reversed = (9_999_999_999_999 - new Date(timestamp).getTime())
 		.toString()
 		.padStart(13, "0");
 	const random = Math.random().toString(36).slice(2, 10);
@@ -88,7 +88,7 @@ function eventKey(timestamp: string): string {
 }
 
 function retentionSeconds(env: { EVENT_RETENTION_DAYS?: string }): number {
-	const days = parseInt(
+	const days = Number.parseInt(
 		env.EVENT_RETENTION_DAYS || String(DEFAULT_RETENTION_DAYS),
 		10,
 	);
@@ -105,10 +105,10 @@ export async function recordEvent(
 	});
 }
 
-async function runInChunks<T>(
-	items: T[],
+async function runInChunks<T, R>(
+	items: Array<T>,
 	size: number,
-	fn: (item: T) => Promise<unknown>,
+	fn: (item: T) => Promise<R>,
 ): Promise<void> {
 	for (let i = 0; i < items.length; i += size) {
 		await Promise.all(items.slice(i, i + size).map(fn));
@@ -118,7 +118,7 @@ async function runInChunks<T>(
 export async function recordEventBatch(
 	store: KVNamespace,
 	env: { EVENT_RETENTION_DAYS?: string },
-	events: AgentEvent[],
+	events: Array<AgentEvent>,
 ): Promise<number> {
 	// KV has no native batch; parallelise the writes in capped chunks so a
 	// single batch call can't exhaust the Worker's subrequest budget.
@@ -126,21 +126,27 @@ export async function recordEventBatch(
 	return events.length;
 }
 
-export async function loadEvents(store: KVNamespace): Promise<AgentEvent[]> {
+export async function loadEvents(
+	store: KVNamespace,
+): Promise<Array<AgentEvent>> {
 	// Most-recent-first thanks to the reversed-time prefix.
 	const list = await store.list({
 		prefix: EVENT_KEY_PREFIX,
 		limit: MAX_EVENTS_FETCHED,
 	});
-	if (list.keys.length === 0) return [];
+	if (list.keys.length === 0) {
+		return [];
+	}
 
 	const values = await Promise.all(
-		list.keys.map((k) => store.get(k.name, "json")),
+		list.keys.map((k) => store.get<AgentEvent>(k.name, "json")),
 	);
 
-	const events: AgentEvent[] = [];
+	const events: Array<AgentEvent> = [];
 	for (const value of values) {
-		if (value) events.push(value as AgentEvent);
+		if (value) {
+			events.push(value);
+		}
 	}
 	return events;
 }
@@ -173,20 +179,24 @@ export async function clearEvents(store: KVNamespace): Promise<number> {
  * KV tracks whether seeding has happened. If `SEED_DEMO_DATA` is set to a
  * falsy value we skip this entirely.
  */
+const ts = (minutesAgo: number): string =>
+	new Date(Date.now() - minutesAgo * 60 * 1000).toISOString();
+
 export async function seedDemoDataIfNeeded(
 	store: KVNamespace,
 	env: { SEED_DEMO_DATA?: string; EVENT_RETENTION_DAYS?: string },
 ): Promise<void> {
 	const seedEnabled = (env.SEED_DEMO_DATA ?? "true").toLowerCase() !== "false";
-	if (!seedEnabled) return;
+	if (!seedEnabled) {
+		return;
+	}
 
 	const already = await store.get(SEED_MARKER_KEY);
-	if (already) return;
+	if (already) {
+		return;
+	}
 
-	const ts = (minutesAgo: number): string =>
-		new Date(Date.now() - minutesAgo * 60 * 1000).toISOString();
-
-	const seed: AgentEvent[] = [
+	const seed: Array<AgentEvent> = [
 		// --- BuyBot (Visa) — the ski trip ---
 		{
 			timestamp: ts(180),
@@ -445,14 +455,24 @@ export function classifyAction(
 	path: string,
 	intent?: string | null,
 ): AgentAction {
-	if (path === "/llms.txt") return "llms_txt_concise";
-	if (path === "/llms-full.txt") return "llms_txt_full";
-	if (path.startsWith("/api/products/") && path.split("/").length > 3)
+	if (path === "/llms.txt") {
+		return "llms_txt_concise";
+	}
+	if (path === "/llms-full.txt") {
+		return "llms_txt_full";
+	}
+	if (path.startsWith("/api/products/") && path.split("/").length > 3) {
 		return "product_detail";
-	if (path === "/api/products") return "catalog_browse";
-	if (path.startsWith("/api/checkout") || intent === "pay")
+	}
+	if (path === "/api/products") {
+		return "catalog_browse";
+	}
+	if (path.startsWith("/api/checkout") || intent === "pay") {
 		return "checkout_attempt";
-	if (path === "/") return "homepage";
+	}
+	if (path === "/") {
+		return "homepage";
+	}
 	return "unknown";
 }
 
@@ -482,7 +502,7 @@ function agentDisplayName(e: AgentEvent): string {
 // ---------------------------------------------------------------------------
 
 export function computeSummary(
-	events: AgentEvent[],
+	events: Array<AgentEvent>,
 	merchantName: string,
 ): AgentAnalyticsSummary {
 	const now = new Date();
@@ -495,11 +515,12 @@ export function computeSummary(
 	// Group events by agent. Each group is sorted chronologically (oldest
 	// first) so downstream code can trust `agentEvents[0]` to be the agent's
 	// first event and `agentEvents[last]` to be its most recent.
-	const agentMap = new Map<string, AgentEvent[]>();
+	const agentMap = new Map<string, Array<AgentEvent>>();
 	for (const e of events) {
 		const key = agentKey(e);
-		if (!agentMap.has(key)) agentMap.set(key, []);
-		agentMap.get(key)!.push(e);
+		const bucket = agentMap.get(key) ?? [];
+		bucket.push(e);
+		agentMap.set(key, bucket);
 	}
 	for (const bucket of agentMap.values()) {
 		bucket.sort(
@@ -508,10 +529,10 @@ export function computeSummary(
 		);
 	}
 
-	const agentBreakdown: AgentProfile[] = [];
+	const agentBreakdown: Array<AgentProfile> = [];
 	for (const [id, agentEvents] of agentMap) {
 		const firstEvent = agentEvents[0];
-		const lastEvent = agentEvents[agentEvents.length - 1];
+		const lastEvent = agentEvents.at(-1) ?? firstEvent;
 		const successfulCheckouts = agentEvents.filter(
 			(e) => e.action === "checkout_attempt" && e.statusCode === 200,
 		);
@@ -550,18 +571,18 @@ export function computeSummary(
 		}
 	>();
 	for (const e of events) {
-		if (!e.productSlug) continue;
-		if (!productMap.has(e.productSlug)) {
-			productMap.set(e.productSlug, {
-				views: new Set(),
-				detailViews: 0,
-				checkouts: 0,
-				successfulCheckouts: 0,
-				viewers: new Set(),
-				purchasers: new Set(),
-			});
+		if (!e.productSlug) {
+			continue;
 		}
-		const p = productMap.get(e.productSlug)!;
+		const p = productMap.get(e.productSlug) ?? {
+			views: new Set<string>(),
+			detailViews: 0,
+			checkouts: 0,
+			successfulCheckouts: 0,
+			viewers: new Set<string>(),
+			purchasers: new Set<string>(),
+		};
+		productMap.set(e.productSlug, p);
 		const key = agentKey(e);
 		p.views.add(key);
 		if (e.action === "product_detail") {
@@ -577,7 +598,7 @@ export function computeSummary(
 		}
 	}
 
-	const topProducts: ProductAnalytics[] = [];
+	const topProducts: Array<ProductAnalytics> = [];
 	for (const [slug, data] of productMap) {
 		const viewedNotPurchased = [...data.viewers].filter(
 			(n) => !data.purchasers.has(n),
@@ -638,22 +659,27 @@ export function computeSummary(
 			checkoutAttempts > 0 ? successfulCheckouts / checkoutAttempts : 0,
 	};
 
-	const agentsReadingConcise = new Set(
-		events
-			.filter((e) => e.action === "llms_txt_concise")
-			.map((e) => agentKey(e)),
-	);
-	const agentsReadingFull = new Set(
-		events.filter((e) => e.action === "llms_txt_full").map((e) => agentKey(e)),
-	);
-	const agentsDirectProduct = new Set(
-		events
-			.filter((e) => e.action === "product_detail")
-			.map((e) => agentKey(e))
-			.filter(
-				(id) => !agentsReadingConcise.has(id) && !agentsReadingFull.has(id),
-			),
-	);
+	const agentsReadingConcise = new Set<string>();
+	const agentsReadingFull = new Set<string>();
+	const agentsDirectProduct = new Set<string>();
+	for (const event of events) {
+		const id = agentKey(event);
+		if (event.action === "llms_txt_concise") {
+			agentsReadingConcise.add(id);
+		}
+		if (event.action === "llms_txt_full") {
+			agentsReadingFull.add(id);
+		}
+		if (event.action === "product_detail") {
+			agentsDirectProduct.add(id);
+		}
+	}
+	for (const id of agentsReadingConcise) {
+		agentsDirectProduct.delete(id);
+	}
+	for (const id of agentsReadingFull) {
+		agentsDirectProduct.delete(id);
+	}
 
 	const totalUniqueAgents = agentMap.size;
 	const contentQuality: ContentQualityMetrics = {
@@ -712,14 +738,13 @@ export function computeSummary(
 	>();
 	for (const e of allCheckouts) {
 		const net = e.agentNetwork ?? "unverified";
-		if (!networkMap.has(net))
-			networkMap.set(net, {
-				agents: new Set(),
-				attempts: 0,
-				successful: 0,
-				revenue: 0,
-			});
-		const n = networkMap.get(net)!;
+		const n = networkMap.get(net) ?? {
+			agents: new Set<string>(),
+			attempts: 0,
+			successful: 0,
+			revenue: 0,
+		};
+		networkMap.set(net, n);
 		n.agents.add(agentKey(e));
 		n.attempts++;
 		if (e.statusCode === 200) {
@@ -786,10 +811,10 @@ export function computeSummary(
 }
 
 function computeJourneys(
-	agentMap: Map<string, AgentEvent[]>,
+	agentMap: Map<string, Array<AgentEvent>>,
 	now: Date,
-): AgentJourney[] {
-	const journeys: AgentJourney[] = [];
+): Array<AgentJourney> {
+	const journeys: Array<AgentJourney> = [];
 
 	for (const [, agentEvents] of agentMap) {
 		const sorted = [...agentEvents].sort(
@@ -798,9 +823,9 @@ function computeJourneys(
 		);
 		const first = sorted[0];
 
-		const steps: JourneyStep[] = sorted.map((e) => {
+		const steps: Array<JourneyStep> = sorted.map((e) => {
 			const minutesAgo = Math.round(
-				(now.getTime() - new Date(e.timestamp).getTime()) / 60000,
+				(now.getTime() - new Date(e.timestamp).getTime()) / 60_000,
 			);
 			return {
 				timestamp: e.timestamp,
@@ -835,8 +860,8 @@ function computeJourneys(
 		);
 
 		const firstTs = new Date(sorted[0].timestamp).getTime();
-		const lastTs = new Date(sorted[sorted.length - 1].timestamp).getTime();
-		const sessionDurationMinutes = Math.round((lastTs - firstTs) / 60000);
+		const lastTs = new Date((sorted.at(-1) ?? first).timestamp).getTime();
+		const sessionDurationMinutes = Math.round((lastTs - firstTs) / 60_000);
 
 		journeys.push({
 			agentId: agentKey(first),
@@ -867,8 +892,9 @@ function describeAction(e: AgentEvent): string {
 		case "product_detail":
 			return `Viewed ${getProductName(e.productSlug ?? "")}`;
 		case "checkout_attempt":
-			if (e.statusCode === 403)
+			if (e.statusCode === 403) {
 				return `Checkout BLOCKED for ${getProductName(e.productSlug ?? "")}`;
+			}
 			return `Checkout: ${getProductName(e.productSlug ?? "")}`;
 		case "catalog_browse":
 			return "Browsed product catalog";
@@ -879,8 +905,8 @@ function describeAction(e: AgentEvent): string {
 	}
 }
 
-function buildJourneySummary(sorted: AgentEvent[]): string {
-	const phases: string[] = [];
+function buildJourneySummary(sorted: Array<AgentEvent>): string {
+	const phases: Array<string> = [];
 	const hasDiscovery = sorted.some(
 		(e) => e.action === "llms_txt_concise" || e.action === "llms_txt_full",
 	);
@@ -894,10 +920,18 @@ function buildJourneySummary(sorted: AgentEvent[]): string {
 		(e) => e.action === "checkout_attempt" && e.statusCode === 403,
 	).length;
 
-	if (hasDiscovery) phases.push("Discovery");
-	if (productViews > 0) phases.push(`Browse(${productViews})`);
-	if (successfulCheckouts > 0) phases.push(`Purchase(${successfulCheckouts})`);
-	if (blockedCheckouts > 0) phases.push(`Blocked(${blockedCheckouts})`);
+	if (hasDiscovery) {
+		phases.push("Discovery");
+	}
+	if (productViews > 0) {
+		phases.push(`Browse(${productViews})`);
+	}
+	if (successfulCheckouts > 0) {
+		phases.push(`Purchase(${successfulCheckouts})`);
+	}
+	if (blockedCheckouts > 0) {
+		phases.push(`Blocked(${blockedCheckouts})`);
+	}
 
 	for (let i = 1; i < sorted.length; i++) {
 		const gap =
@@ -909,19 +943,24 @@ function buildJourneySummary(sorted: AgentEvent[]): string {
 		}
 	}
 
-	if (phases.length === 1 && hasDiscovery) phases.push("Bounce");
+	if (phases.length === 1 && hasDiscovery) {
+		phases.push("Bounce");
+	}
 	return phases.join(" → ");
 }
 
 function computeSecurity(
-	agentMap: Map<string, AgentEvent[]>,
-	allEvents: AgentEvent[],
+	agentMap: Map<string, Array<AgentEvent>>,
+	allEvents: Array<AgentEvent>,
 ): SecurityMetrics {
 	let verifiedAgents = 0;
 	let unverifiedAgents = 0;
 	for (const [, agentEvents] of agentMap) {
-		if (agentEvents[0].verified) verifiedAgents++;
-		else unverifiedAgents++;
+		if (agentEvents[0].verified) {
+			verifiedAgents++;
+		} else {
+			unverifiedAgents++;
+		}
 	}
 
 	const checkoutEvents = allEvents.filter(
@@ -932,22 +971,24 @@ function computeSecurity(
 	).length;
 	const totalCheckoutAttempts = checkoutEvents.length;
 
-	const unverifiedHighValue: SecurityEvent[] = allEvents
-		.filter(
-			(e) =>
-				!e.verified &&
-				(e.action === "checkout_attempt" || e.action === "product_detail"),
-		)
-		.map((e) => ({
-			agentName: e.agentName ?? "unknown",
-			action:
-				e.action === "checkout_attempt"
-					? "Checkout attempt"
-					: "Product detail view",
-			path: e.path,
-			statusCode: e.statusCode,
-			timestamp: e.timestamp,
-		}));
+	const unverifiedHighValue: Array<SecurityEvent> = [];
+	for (const e of allEvents) {
+		if (
+			!e.verified &&
+			(e.action === "checkout_attempt" || e.action === "product_detail")
+		) {
+			unverifiedHighValue.push({
+				agentName: e.agentName ?? "unknown",
+				action:
+					e.action === "checkout_attempt"
+						? "Checkout attempt"
+						: "Product detail view",
+				path: e.path,
+				statusCode: e.statusCode,
+				timestamp: e.timestamp,
+			});
+		}
+	}
 
 	return {
 		verifiedAgents,
@@ -965,16 +1006,18 @@ function computeSecurity(
 }
 
 function computeDemandSignals(
-	agentMap: Map<string, AgentEvent[]>,
+	agentMap: Map<string, Array<AgentEvent>>,
 ): DemandSignals {
-	const convertedQueries: QueryOutcome[] = [];
-	const browseOnlyQueries: QueryOutcome[] = [];
-	const bouncedQueries: QueryOutcome[] = [];
-	const unmatchedDemand: QueryOutcome[] = [];
+	const convertedQueries: Array<QueryOutcome> = [];
+	const browseOnlyQueries: Array<QueryOutcome> = [];
+	const bouncedQueries: Array<QueryOutcome> = [];
+	const unmatchedDemand: Array<QueryOutcome> = [];
 
 	for (const [, agentEvents] of agentMap) {
 		const queries = agentEvents.filter((e) => e.searchQuery);
-		if (queries.length === 0) continue;
+		if (queries.length === 0) {
+			continue;
+		}
 
 		const name = agentDisplayName(agentEvents[0]);
 		const hasCheckout = agentEvents.some(
@@ -986,15 +1029,20 @@ function computeDemandSignals(
 		const hasProductView = agentEvents.some(
 			(e) => e.action === "product_detail",
 		);
-		const productsViewed = agentEvents
-			.filter((e) => e.action === "product_detail" && e.productSlug)
-			.map((e) => getProductName(e.productSlug!));
+		const productsViewed = agentEvents.flatMap((e) =>
+			e.action === "product_detail" && e.productSlug
+				? [getProductName(e.productSlug)]
+				: [],
+		);
 		const itemsPurchased = agentEvents.filter(
 			(e) => e.action === "checkout_attempt" && e.statusCode === 200,
 		).length;
 
 		for (const qEvent of queries) {
-			const query = qEvent.searchQuery!;
+			const query = qEvent.searchQuery;
+			if (!query) {
+				continue;
+			}
 			const isLikelyUnmatched =
 				!hasProductView && !hasCheckout && !hasBlockedCheckout;
 
@@ -1037,15 +1085,15 @@ function computeDemandSignals(
 }
 
 function generateInsights(
-	agents: AgentProfile[],
-	products: ProductAnalytics[],
+	agents: Array<AgentProfile>,
+	products: Array<ProductAnalytics>,
 	security: SecurityMetrics,
 	demand: DemandSignals,
 	content: ContentQualityMetrics,
-	journeys: AgentJourney[],
+	journeys: Array<AgentJourney>,
 	revenue: RevenueMetrics,
-): Insight[] {
-	const insights: Insight[] = [];
+): Array<Insight> {
+	const insights: Array<Insight> = [];
 
 	const topAgent = [...agents].sort(
 		(a, b) => b.estimatedRevenue - a.estimatedRevenue,
@@ -1199,15 +1247,16 @@ function emptySummary(
 	};
 }
 
+const tier = (): TrustTierStats => ({
+	requests: 0,
+	uniqueAgents: 0,
+	checkoutAttempts: 0,
+	successfulCheckouts: 0,
+	estimatedRevenue: 0,
+	share: 0,
+});
+
 function emptyTrustBreakdown(): TrustBreakdown {
-	const tier = (): TrustTierStats => ({
-		requests: 0,
-		uniqueAgents: 0,
-		checkoutAttempts: 0,
-		successfulCheckouts: 0,
-		estimatedRevenue: 0,
-		share: 0,
-	});
 	return {
 		verified: tier(),
 		claimedOnly: tier(),
@@ -1280,7 +1329,7 @@ export function deriveTrustSignals(input: {
  * numbers.
  */
 function computeTrustBreakdown(
-	events: AgentEvent[],
+	events: Array<AgentEvent>,
 	estimateRevenueFor: (e: AgentEvent) => number,
 ): TrustBreakdown {
 	const breakdown = emptyTrustBreakdown();

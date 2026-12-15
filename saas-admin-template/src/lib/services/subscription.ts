@@ -1,5 +1,7 @@
+import type { LeftJoin, Subscription, NewSubscription } from "@/lib/models";
+
 export const SUBSCRIPTION_QUERIES = {
-  BASE_SELECT: `
+	BASE_SELECT: `
     SELECT 
       subscriptions.*,
       features.id as feature_id,
@@ -11,112 +13,119 @@ export const SUBSCRIPTION_QUERIES = {
     LEFT JOIN features 
       ON subscription_features.feature_id = features.id
   `,
-  INSERT_SUBSCRIPTION: `INSERT INTO subscriptions (name, description, price) VALUES(?, ?, ?)`,
-  INSERT_FEATURE: `INSERT OR IGNORE INTO features(name, description) VALUES(?, ?)`,
-  SELECT_FEATURE_ID: `SELECT id FROM features WHERE name = ?`,
-  INSERT_SUBSCRIPTION_FEATURE: `INSERT INTO subscription_features(subscription_id, feature_id) VALUES(?, ?)`,
+	INSERT_SUBSCRIPTION: `INSERT INTO subscriptions (name, description, price) VALUES(?, ?, ?)`,
+	INSERT_FEATURE: `INSERT OR IGNORE INTO features(name, description) VALUES(?, ?)`,
+	SELECT_FEATURE_ID: `SELECT id FROM features WHERE name = ?`,
+	INSERT_SUBSCRIPTION_FEATURE: `INSERT INTO subscription_features(subscription_id, feature_id) VALUES(?, ?)`,
 };
 
-const processSubscriptionResults = (rows) => {
-  const subscriptionsMap = new Map();
+type SubscriptionRow = Omit<Subscription, "features"> &
+	LeftJoin<{
+		feature_id: number;
+		feature_name: string;
+		feature_description: string | null;
+	}>;
 
-  rows.forEach((row) => {
-    if (!subscriptionsMap.has(row.id)) {
-      const subscription = { ...row, features: [] };
-      subscriptionsMap.set(row.id, subscription);
-    }
+const processSubscriptionResults = (rows: Array<SubscriptionRow>) => {
+	const subscriptionsMap = new Map<number, Subscription>();
 
-    if (row.feature_id) {
-      const subscription = subscriptionsMap.get(row.id);
-      subscription.features.push({
-        id: row.feature_id,
-        name: row.feature_name,
-        description: row.feature_description,
-      });
-    }
+	rows.forEach((row) => {
+		const { feature_id, feature_name, feature_description, ...plan } = row;
+		let subscription = subscriptionsMap.get(row.id);
+		if (!subscription) {
+			subscription = { ...plan, features: [] };
+			subscriptionsMap.set(row.id, subscription);
+		}
 
-    const subscription = subscriptionsMap.get(row.id);
-    delete subscription.feature_id;
-    delete subscription.feature_name;
-    delete subscription.feature_description;
-  });
+		if (feature_id) {
+			subscription.features.push({
+				id: feature_id,
+				name: feature_name,
+				description: feature_description,
+			});
+		}
+	});
 
-  return Array.from(subscriptionsMap.values());
+	return Array.from(subscriptionsMap.values());
 };
 
 export class SubscriptionService {
-  constructor(DB) {
-    this.DB = DB;
-  }
+	private DB: D1Database;
 
-  async getById(id) {
-    const query = `${SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE subscriptions.id = ?`;
-    const response = await this.DB.prepare(query).bind(id).all();
+	constructor(DB: D1Database) {
+		this.DB = DB;
+	}
 
-    if (response.success) {
-      const [subscription] = processSubscriptionResults(response.results);
-      return subscription;
-    }
-    return null;
-  }
+	async getById(id: number | string) {
+		const query = `${SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE subscriptions.id = ?`;
+		const response = await this.DB.prepare(query)
+			.bind(id)
+			.all<SubscriptionRow>();
 
-  async getAll() {
-    const query = `${SUBSCRIPTION_QUERIES.BASE_SELECT} ORDER BY subscriptions.id ASC`;
-    const response = await this.DB.prepare(query).all();
+		if (response.success) {
+			const [subscription] = processSubscriptionResults(response.results);
+			return subscription;
+		}
+		return null;
+	}
 
-    if (response.success) {
-      return processSubscriptionResults(response.results);
-    }
-    return [];
-  }
+	async getAll() {
+		const query = `${SUBSCRIPTION_QUERIES.BASE_SELECT} ORDER BY subscriptions.id ASC`;
+		const response = await this.DB.prepare(query).all<SubscriptionRow>();
 
-  async create(subscriptionData) {
-    console.log(subscriptionData);
-    const { name, description, price, features } = subscriptionData;
+		if (response.success) {
+			return processSubscriptionResults(response.results);
+		}
+		return [];
+	}
 
-    const subscriptionResponse = await this.DB.prepare(
-      SUBSCRIPTION_QUERIES.INSERT_SUBSCRIPTION,
-    )
-      .bind(name, description, price)
-      .run();
+	async create(subscriptionData: NewSubscription) {
+		console.log(subscriptionData);
+		const { name, description, price, features } = subscriptionData;
 
-    if (!subscriptionResponse.success) {
-      throw new Error("Failed to create subscription");
-    }
+		const subscriptionResponse = await this.DB.prepare(
+			SUBSCRIPTION_QUERIES.INSERT_SUBSCRIPTION,
+		)
+			.bind(name, description, price)
+			.run();
 
-    const subscriptionId = subscriptionResponse.meta.last_row_id;
+		if (!subscriptionResponse.success) {
+			throw new Error("Failed to create subscription");
+		}
 
-    if (features?.length) {
-      for (const feature of features) {
-        await this.DB.prepare(SUBSCRIPTION_QUERIES.INSERT_FEATURE)
-          .bind(feature.name, feature.description || null)
-          .run();
+		const subscriptionId = subscriptionResponse.meta.last_row_id;
 
-        const featureIdResponse = await this.DB.prepare(
-          SUBSCRIPTION_QUERIES.SELECT_FEATURE_ID,
-        )
-          .bind(feature.name)
-          .all();
+		if (features?.length) {
+			for (const feature of features) {
+				await this.DB.prepare(SUBSCRIPTION_QUERIES.INSERT_FEATURE)
+					.bind(feature.name, feature.description || null)
+					.run();
 
-        if (!featureIdResponse.success || !featureIdResponse.results.length) {
-          throw new Error(`Could not get ID for feature: ${feature.name}`);
-        }
+				const featureIdResponse = await this.DB.prepare(
+					SUBSCRIPTION_QUERIES.SELECT_FEATURE_ID,
+				)
+					.bind(feature.name)
+					.all<{ id: number }>();
 
-        const featureId = featureIdResponse.results[0].id;
-        const relationshipResponse = await this.DB.prepare(
-          SUBSCRIPTION_QUERIES.INSERT_SUBSCRIPTION_FEATURE,
-        )
-          .bind(subscriptionId, featureId)
-          .run();
+				if (!featureIdResponse.success || !featureIdResponse.results.length) {
+					throw new Error(`Could not get ID for feature: ${feature.name}`);
+				}
 
-        if (!relationshipResponse.success) {
-          throw new Error(
-            `Failed to link feature ${feature.name} to subscription`,
-          );
-        }
-      }
-    }
+				const featureId = featureIdResponse.results[0].id;
+				const relationshipResponse = await this.DB.prepare(
+					SUBSCRIPTION_QUERIES.INSERT_SUBSCRIPTION_FEATURE,
+				)
+					.bind(subscriptionId, featureId)
+					.run();
 
-    return { success: true, subscriptionId };
-  }
+				if (!relationshipResponse.success) {
+					throw new Error(
+						`Failed to link feature ${feature.name} to subscription`,
+					);
+				}
+			}
+		}
+
+		return { success: true, subscriptionId };
+	}
 }

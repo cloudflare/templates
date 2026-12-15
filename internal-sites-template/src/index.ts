@@ -51,7 +51,9 @@ const app = new Hono<{ Bindings: Env }>();
 let dbInitialized = false;
 
 async function ensureDb(db: D1Database): Promise<void> {
-	if (dbInitialized) return;
+	if (dbInitialized) {
+		return;
+	}
 	if (!(await HasSitesTable(db))) {
 		await Initialize(db);
 	}
@@ -74,7 +76,9 @@ app.use("*", async (c, next) => {
 		const slug = normalizeSlug(url.hostname.slice(0, -(domain.length + 1)));
 		if (slug) {
 			const identity = await requireAccessIdentity(c.executionCtx);
-			if (identity instanceof Response) return identity;
+			if (identity instanceof Response) {
+				return identity;
+			}
 
 			return dispatchToSite(c, slug);
 		}
@@ -92,7 +96,9 @@ app.get("/", (c) => c.redirect(deployPath(c.env)));
 // Deploy page
 app.get("/deploy", async (c) => {
 	const identity = await requireAccessIdentity(c.executionCtx);
-	if (identity instanceof Response) return identity;
+	if (identity instanceof Response) {
+		return identity;
+	}
 
 	return c.html(
 		renderDeployPage({
@@ -106,21 +112,20 @@ app.get("/deploy", async (c) => {
 
 app.get("/admin", async (c) => {
 	const identity = await requireAccessIdentity(c.executionCtx);
-	if (identity instanceof Response) return identity;
+	if (identity instanceof Response) {
+		return identity;
+	}
 
 	await ensureDb(c.env.DB);
 
 	const urlFn = (slug: string) => siteUrl(c.req.raw, c.env, slug);
 
-	let sitesHtml = "";
-	let deploymentsHtml = "";
-	let dispatchHtml = "";
+	let sitesHtml: string;
+	let deploymentsHtml: string;
+	let dispatchHtml: string;
 
 	try {
-		const sites = (await FetchTable(
-			c.env.DB,
-			"sites",
-		)) as unknown as Parameters<typeof BuildSitesTable>[0];
+		const sites = await FetchTable(c.env.DB, "sites");
 		sitesHtml = BuildSitesTable(sites, urlFn);
 	} catch (error) {
 		sitesHtml = `<p class="admin-error">Could not load sites: ${escapeHtml(errorMessage(error))}</p>`;
@@ -201,7 +206,9 @@ app.use("/api/*", async (c, next) => {
 
 app.post("/api/sites/deploy", async (c) => {
 	const identity = await requireAccessIdentity(c.executionCtx);
-	if (identity instanceof Response) return identity;
+	if (identity instanceof Response) {
+		return identity;
+	}
 
 	let upload: Awaited<ReturnType<typeof parseStaticSiteUpload>>;
 	try {
@@ -250,7 +257,10 @@ app.post("/api/sites/deploy", async (c) => {
 				} catch (cleanupError) {
 					console.error(
 						"Provisional site cleanup failed after Cloudflare deployment failure",
-						{ deploymentError, cleanupError },
+						{
+							deploymentError,
+							cleanupError,
+						},
 					);
 				}
 			}
@@ -306,7 +316,9 @@ app.post("/api/sites/deploy", async (c) => {
 
 app.get("/api/sites/:slug", async (c) => {
 	const identity = await requireAccessIdentity(c.executionCtx);
-	if (identity instanceof Response) return identity;
+	if (identity instanceof Response) {
+		return identity;
+	}
 
 	await ensureDb(c.env.DB);
 
@@ -327,7 +339,9 @@ app.get("/api/sites/:slug", async (c) => {
 
 app.delete("/api/sites/:slug", async (c) => {
 	const identity = await requireAccessIdentity(c.executionCtx);
-	if (identity instanceof Response) return identity;
+	if (identity instanceof Response) {
+		return identity;
+	}
 
 	await ensureDb(c.env.DB);
 
@@ -372,7 +386,9 @@ app.get("*", async (c) => {
 
 	// Authenticate site requests before redirects or dispatch namespace access.
 	const identity = await requireAccessIdentity(c.executionCtx);
-	if (identity instanceof Response) return identity;
+	if (identity instanceof Response) {
+		return identity;
+	}
 
 	// Redirect /sites/slug to /sites/slug/ in path-based mode
 	if (shouldRedirectPathBasedRoot(c.req.raw, c.env, slug)) {
@@ -388,7 +404,7 @@ app.get("*", async (c) => {
 
 /** Dispatch a request to a deployed site Worker by slug. */
 async function dispatchToSite(
-	c: Context<{ Bindings: Env }>,
+	c: Pick<Context<{ Bindings: Env }>, "env" | "req" | "html" | "text">,
 	slug: string,
 ): Promise<Response> {
 	try {
@@ -537,7 +553,7 @@ async function responseForSite(
 function rewritePathBasedAssetUrls(html: string, slug: string): string {
 	const prefix = `/sites/${slug}`;
 
-	return html.replace(
+	return html.replaceAll(
 		/\b(href|src)=(['"])(\/(?!\/|sites\/|cdn-cgi\/|api\/)[^'"]*)\2/g,
 		(_match, attr, quote, path) => {
 			return `${attr}=${quote}${prefix}${path}${quote}`;

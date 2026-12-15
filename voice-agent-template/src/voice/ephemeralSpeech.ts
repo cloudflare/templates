@@ -33,10 +33,12 @@ export function createEphemeralPhraseRotation(): EphemeralPhraseRotation {
 }
 
 function pickPhrase(
-	phrases: readonly string[],
+	phrases: ReadonlyArray<string>,
 	lastIndex: number,
 ): { phrase: string; index: number } {
-	if (phrases.length === 1) return { phrase: phrases[0], index: 0 };
+	if (phrases.length === 1) {
+		return { phrase: phrases[0], index: 0 };
+	}
 	const index = (lastIndex + 1) % phrases.length;
 	return { phrase: phrases[index], index };
 }

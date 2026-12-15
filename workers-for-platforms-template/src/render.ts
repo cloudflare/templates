@@ -1,16 +1,18 @@
 // Copyright (c) 2022 Cloudflare, Inc.
 // Licensed under the APACHE LICENSE, VERSION 2.0 license found in the LICENSE file or at http://www.apache.org/licenses/LICENSE-2.0
 
-import { ResourceValues } from "./types";
+import type { ResourceValues } from "./types";
 
 function ResourceValueToString(value: ResourceValues, columnName?: string) {
-	if (value == null) return "null";
+	if (value === null || value === undefined) {
+		return "null";
+	}
 
 	const stringValue = value.toString();
 
 	// Special handling for script_content column
 	if (columnName === "script_content" && stringValue.length > 100) {
-		const truncated = stringValue.substring(0, 100) + "...";
+		const truncated = stringValue.slice(0, 100) + "...";
 		return `<div class="script-preview" title="${escapeHtml(stringValue)}">${escapeHtml(truncated)}</div>`;
 	}
 
@@ -20,16 +22,16 @@ function ResourceValueToString(value: ResourceValues, columnName?: string) {
 
 export function escapeHtml(text: string): string {
 	return text
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&#39;");
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("'", "&#39;");
 }
 
 export function BuildTable(
 	name: string,
-	dataRows: Record<string, string | number | boolean | null>[] | undefined,
+	dataRows: Array<Record<string, string | number | boolean | null>> | undefined,
 ): string {
 	if (!dataRows?.length) {
 		return `<div class="dataContainer"><h3>${escapeHtml(name)}</h3><p style="color: var(--kumo-muted-foreground);">No data</p></div>`;

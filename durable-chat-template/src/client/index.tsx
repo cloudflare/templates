@@ -10,18 +10,24 @@ import {
 } from "react-router";
 import { nanoid } from "nanoid";
 
-import { names, type ChatMessage, type Message } from "../shared";
+import { names, parseMessage } from "../shared";
+import type { ChatMessage, Message } from "../shared";
 
 function App() {
-	const [name] = useState(names[Math.floor(Math.random() * names.length)]);
-	const [messages, setMessages] = useState<ChatMessage[]>([]);
+	const [name] = useState(
+		() => names[Math.floor(Math.random() * names.length)],
+	);
+	const [messages, setMessages] = useState<Array<ChatMessage>>([]);
 	const { room } = useParams();
 
 	const socket = usePartySocket({
 		party: "chat",
 		room,
 		onMessage: (evt) => {
-			const message = JSON.parse(evt.data as string) as Message;
+			const message = parseMessage(evt.data);
+			if (!message) {
+				return;
+			}
 			if (message.type === "add") {
 				const foundIndex = messages.findIndex((m) => m.id === message.id);
 				if (foundIndex === -1) {
@@ -82,12 +88,13 @@ function App() {
 				className="row"
 				onSubmit={(e) => {
 					e.preventDefault();
-					const content = e.currentTarget.elements.namedItem(
-						"content",
-					) as HTMLInputElement;
+					const content = new FormData(e.currentTarget).get("content");
+					if (typeof content !== "string") {
+						return;
+					}
 					const chatMessage: ChatMessage = {
 						id: nanoid(8),
-						content: content.value,
+						content,
 						user: name,
 						role: "user",
 					};
@@ -101,7 +108,7 @@ function App() {
 						} satisfies Message),
 					);
 
-					content.value = "";
+					e.currentTarget.reset();
 				}}
 			>
 				<input

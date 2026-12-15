@@ -1,5 +1,5 @@
-import { WorkflowEntrypoint, WorkflowStep } from "cloudflare:workers";
-import type { WorkflowEvent } from "cloudflare:workers";
+import { WorkflowEntrypoint } from "cloudflare:workers";
+import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 
 /**
  * This workflow showcases:
@@ -10,11 +10,8 @@ import type { WorkflowEvent } from "cloudflare:workers";
  *
  * @see https://developers.cloudflare.com/workflows
  */
-export class MyWorkflow extends WorkflowEntrypoint<
-	Env,
-	Record<string, unknown>
-> {
-	async run(event: WorkflowEvent<Record<string, unknown>>, step: WorkflowStep) {
+export class MyWorkflow extends WorkflowEntrypoint<Env, { timestamp: number }> {
+	async run(event: WorkflowEvent<{ timestamp: number }>, step: WorkflowStep) {
 		const instanceId = event.instanceId;
 
 		// Notify Durable Object of step progress. Called outside step.do, so this
@@ -36,7 +33,9 @@ export class MyWorkflow extends WorkflowEntrypoint<
 		// Step 1: Basic step - shows step.do usage
 		await notifyStep("process data", "running");
 		const result = await step.do("process data", async () => {
-			await new Promise((resolve) => setTimeout(resolve, 1000));
+			await new Promise((resolve) => {
+				setTimeout(resolve, 1000);
+			});
 			return { processed: true, timestamp: Date.now() };
 		});
 		await notifyStep("process data", "completed");
@@ -58,7 +57,9 @@ export class MyWorkflow extends WorkflowEntrypoint<
 		await notifyStep("final", "running");
 		await step.do("final", async () => {
 			console.log("Results:", { result, approval: approval.payload });
-			await new Promise((resolve) => setTimeout(resolve, 1000));
+			await new Promise((resolve) => {
+				setTimeout(resolve, 1000);
+			});
 		});
 		await notifyStep("final", "completed");
 	}

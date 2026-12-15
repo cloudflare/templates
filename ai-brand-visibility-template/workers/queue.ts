@@ -5,19 +5,8 @@
 import { RETENTION_DAYS, SYSTEM_PROMPT } from "../src/config";
 import type { QueueJob } from "./api";
 
-type Env = {
-	AI: Ai;
-	AEO_KV: KVNamespace;
-};
-
-type Citation = {
-	model: string;
-	provider: string;
-	prompt: string;
-	mentioned: boolean;
-	excerpt: string | null;
-	response: string;
-};
+import type { Citation, Env } from "./data";
+import { extractAIText } from "../src/ai";
 
 export async function queueConsumer(
 	batch: MessageBatch<QueueJob>,
@@ -29,11 +18,11 @@ export async function queueConsumer(
 			const citation = await executeJob(env, job);
 			const citeKey = `test:${job.testId}:cite:${crypto.randomUUID().slice(0, 8)}`;
 			await env.AEO_KV.put(citeKey, JSON.stringify(citation), {
-				expirationTtl: RETENTION_DAYS * 86400,
+				expirationTtl: RETENTION_DAYS * 86_400,
 			});
 			msg.ack();
-		} catch (err) {
-			console.error(`Job failed: ${err}`);
+		} catch (error) {
+			console.error(`Job failed: ${error}`);
 			msg.retry();
 		}
 	}
@@ -61,8 +50,8 @@ async function executeJob(env: Env, job: QueueJob): Promise<Citation> {
 			excerpt,
 			response: text.slice(0, 500),
 		};
-	} catch (err) {
-		const errMsg = err instanceof Error ? err.message : String(err);
+	} catch (error) {
+		const errMsg = error instanceof Error ? error.message : String(error);
 		const isBillingError =
 			/billing|credit|payment|insufficient|quota|budget/i.test(errMsg);
 		const response = isBillingError
@@ -92,11 +81,17 @@ async function callModel(env: Env, job: QueueJob): Promise<string> {
 		return `Mock AI response from ${job.modelName}`;
 	}
 
-	let input: any;
+	const r = await env.AI.run(job.modelId, modelInput(job), {
+		gateway: { id: "default" },
+	});
 
+	return extractAIText(r);
+}
+
+function modelInput(job: QueueJob) {
 	if (job.isGemini) {
 		// Gemini format
-		input = {
+		return {
 			contents: [
 				{
 					role: "user",
@@ -105,64 +100,21 @@ async function callModel(env: Env, job: QueueJob): Promise<string> {
 			],
 			generationConfig: { maxOutputTokens: job.maxTokens },
 		};
-	} else if (job.isAnthropic) {
+	}
+	if (job.isAnthropic) {
 		// Anthropic format
-		input = {
+		return {
 			system: SYSTEM_PROMPT,
 			messages: [{ role: "user", content: job.prompt }],
 			max_tokens: job.maxTokens,
 		};
-	} else {
-		// OpenAI/Workers AI format - supports system role
-		input = {
-			messages: [
-				{ role: "system", content: SYSTEM_PROMPT },
-				{ role: "user", content: job.prompt },
-			],
-			max_tokens: job.maxTokens,
-		};
 	}
-
-	const r = await env.AI.run(job.modelId as Parameters<Ai["run"]>[0], input, {
-		gateway: { id: "default" },
-	});
-
-	return extractText(r);
-}
-
-/** Extract text from any AI response format */
-function extractText(r: any): string {
-	if (typeof r === "string") return r;
-	if (!r || typeof r !== "object") return String(r);
-
-	// Workers AI: { response: "..." }
-	if ("response" in r && typeof r.response === "string") return r.response;
-
-	// OpenAI/Anthropic: { choices: [{ message: { content: "..." } }] }
-	if (r.choices && Array.isArray(r.choices)) {
-		for (const choice of r.choices) {
-			const msg = choice.message ?? choice.delta;
-			if (msg?.content && typeof msg.content === "string") return msg.content;
-			if (msg?.reasoning_content && typeof msg.reasoning_content === "string")
-				return msg.reasoning_content;
-		}
-	}
-
-	// Gemini: { candidates: [{ content: { parts: [{ text: "..." }] } }] }
-	if (r.candidates && Array.isArray(r.candidates)) {
-		const text = r.candidates[0]?.content?.parts?.[0]?.text;
-		if (text) return text;
-	}
-
-	// Anthropic messages: { content: [{ type: "text", text: "..." }] }
-	if (Array.isArray(r.content)) {
-		const tb = r.content.find((b: any) => b.type === "text" && b.text);
-		if (tb) return tb.text;
-	}
-
-	// Last resort: regex content extraction
-	const s = JSON.stringify(r);
-	const m = s.match(/"(?:content|text)"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-	if (m) return m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"');
-	return s;
+	// OpenAI/Workers AI format - supports system role
+	return {
+		messages: [
+			{ role: "system", content: SYSTEM_PROMPT },
+			{ role: "user", content: job.prompt },
+		],
+		max_tokens: job.maxTokens,
+	};
 }

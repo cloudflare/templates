@@ -7,7 +7,7 @@
  *
  * @license MIT
  */
-import { Env, ChatMessage } from "./types";
+import type { Env, ChatMessage } from "./types";
 
 // Model ID for Workers AI model
 // https://developers.cloudflare.com/workers-ai/models/
@@ -21,11 +21,7 @@ export default {
 	/**
 	 * Main request handler for the Worker
 	 */
-	async fetch(
-		request: Request,
-		env: Env,
-		ctx: ExecutionContext,
-	): Promise<Response> {
+	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 
 		// Handle static assets (frontend)
@@ -58,9 +54,9 @@ async function handleChatRequest(
 ): Promise<Response> {
 	try {
 		// Parse JSON request body
-		const { messages = [] } = (await request.json()) as {
-			messages: ChatMessage[];
-		};
+		const { messages = [] } = await request.json<{
+			messages?: Array<ChatMessage>;
+		}>();
 
 		// Add system prompt if not present
 		if (!messages.some((msg) => msg.role === "system")) {

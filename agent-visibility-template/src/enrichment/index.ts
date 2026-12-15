@@ -16,13 +16,15 @@ const MAX_INPUT_BYTES = 60_000;
  */
 export function trimContent(input: string): string {
 	let s = input;
-	s = s.replace(/<script[\s\S]*?<\/script>/gi, "");
-	s = s.replace(/<style[\s\S]*?<\/style>/gi, "");
-	s = s.replace(/<svg[\s\S]*?<\/svg>/gi, "");
-	s = s.replace(/<!--[\s\S]*?-->/g, "");
-	s = s.replace(/<[^>]+>/g, " "); // drop remaining tags but keep text
-	s = s.replace(/\s+/g, " ").trim();
-	if (s.length > MAX_INPUT_BYTES) s = s.slice(0, MAX_INPUT_BYTES);
+	s = s.replaceAll(/<script[\s\S]*?<\/script>/gi, "");
+	s = s.replaceAll(/<style[\s\S]*?<\/style>/gi, "");
+	s = s.replaceAll(/<svg[\s\S]*?<\/svg>/gi, "");
+	s = s.replaceAll(/<!--[\s\S]*?-->/g, "");
+	s = s.replaceAll(/<[^>]+>/g, " "); // drop remaining tags but keep text
+	s = s.replaceAll(/\s+/g, " ").trim();
+	if (s.length > MAX_INPUT_BYTES) {
+		s = s.slice(0, MAX_INPUT_BYTES);
+	}
 	return s;
 }
 
@@ -43,13 +45,34 @@ Rules:
 - Keep "content" faithful and well-structured (headings, bullets) but trimmed of navigation/boilerplate.
 - Output ONLY the JSON object.`;
 
-interface AiResult {
-	response?: unknown;
+interface TextModel {
+	run(
+		model: string,
+		input: {
+			messages: Array<{ role: string; content: string }>;
+			max_tokens: number;
+		},
+	): ReturnType<Ai["run"]>;
+}
+function fields(input: unknown) {
+	const source = !!input && typeof input === "object" ? input : {};
+	return {
+		title: "title" in source ? source.title : undefined,
+		summary: "summary" in source ? source.summary : undefined,
+		keyPoints: "keyPoints" in source ? source.keyPoints : undefined,
+		topics: "topics" in source ? source.topics : undefined,
+		category: "category" in source ? source.category : undefined,
+		content: "content" in source ? source.content : undefined,
+	};
 }
 
 function asString(v: unknown): string {
-	if (typeof v === "string") return v;
-	if (v == null) return "";
+	if (typeof v === "string") {
+		return v;
+	}
+	if (v === null || v === undefined) {
+		return "";
+	}
 	try {
 		return JSON.stringify(v);
 	} catch {
@@ -57,23 +80,27 @@ function asString(v: unknown): string {
 	}
 }
 
-function parseJsonLoose(s: string): Record<string, unknown> {
+function parseJsonLoose(s: string) {
 	try {
-		return JSON.parse(s) as Record<string, unknown>;
+		return fields(JSON.parse(s));
 	} catch {
 		const start = s.indexOf("{");
 		const end = s.lastIndexOf("}");
-		if (start === -1 || end === -1 || end <= start) return {};
+		if (start === -1 || end === -1 || end <= start) {
+			return fields(null);
+		}
 		try {
-			return JSON.parse(s.slice(start, end + 1)) as Record<string, unknown>;
+			return fields(JSON.parse(s.slice(start, end + 1)));
 		} catch {
-			return {};
+			return fields(null);
 		}
 	}
 }
 
-function stringArray(v: unknown, max: number): string[] {
-	if (!Array.isArray(v)) return [];
+function stringArray(v: unknown, max: number): Array<string> {
+	if (!Array.isArray(v)) {
+		return [];
+	}
 	return v.filter((x): x is string => typeof x === "string").slice(0, max);
 }
 
@@ -84,24 +111,27 @@ function stringArray(v: unknown, max: number): string[] {
  * from the raw text so the template never serves an empty surface.
  */
 export async function enrichResource(
-	ai: Ai,
+	ai: TextModel,
 	model: string,
 	raw: RawResource,
 ): Promise<Resource> {
 	const trimmed = trimContent(raw.body);
 
 	try {
-		const res = (await ai.run(model as keyof AiModels, {
+		const res: unknown = await ai.run(model, {
 			messages: [
 				{ role: "system", content: SYSTEM_PROMPT },
 				{ role: "user", content: trimmed },
 			],
 			max_tokens: 1200,
-		})) as AiResult;
+		});
+		if (!res || typeof res !== "object" || !("response" in res)) {
+			return fallbackEnrichment(raw, model);
+		}
 
 		const parsed =
 			res?.response && typeof res.response === "object"
-				? (res.response as Record<string, unknown>)
+				? fields(res.response)
 				: parseJsonLoose(asString(res?.response).trim());
 
 		const title =
@@ -132,11 +162,11 @@ export async function enrichResource(
 
 /** Enrich many resources, tolerating individual failures. */
 export async function enrichAll(
-	ai: Ai,
+	ai: TextModel,
 	model: string,
-	raws: RawResource[],
-): Promise<Resource[]> {
-	const out: Resource[] = [];
+	raws: Array<RawResource>,
+): Promise<Array<Resource>> {
+	const out: Array<Resource> = [];
 	for (const raw of raws) {
 		out.push(await enrichResource(ai, model, raw));
 	}
@@ -162,7 +192,9 @@ export function fallbackEnrichment(raw: RawResource, model: string): Resource {
 
 function deriveTitle(text: string, slug: string): string {
 	const firstLine = text.split(/[.\n]/)[0]?.trim();
-	if (firstLine && firstLine.length <= 80) return firstLine;
+	if (firstLine && firstLine.length <= 80) {
+		return firstLine;
+	}
 	return slug
 		.split(/[-_]/)
 		.map((w) => w.charAt(0).toUpperCase() + w.slice(1))

@@ -14,7 +14,6 @@ import {
 	organizationApi,
 	userApi,
 } from "./services/api.js";
-import { formatDate } from "./utils/formatters.js";
 
 // Import your rendering functions
 import {
@@ -29,9 +28,9 @@ let users = [];
 let currentDeleteCallback = null;
 let isEditingUser = false;
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", () => {
 	// Initialize app state and event listeners
-	initializeApp();
+	void initializeApp();
 	setupEventListeners();
 });
 
@@ -97,7 +96,7 @@ function handleDeleteUser(user) {
 	showDeleteConfirmation(
 		`Are you sure you want to delete the user "${user.username}"?`,
 		() => {
-			deleteUser(user.id);
+			void deleteUser(user.id);
 		},
 	);
 }
@@ -106,7 +105,7 @@ function handleDeleteOrg(org) {
 	showDeleteConfirmation(
 		`Are you sure you want to delete the organization "${org.name}"?`,
 		() => {
-			deleteOrganization(org.id);
+			void deleteOrganization(org.id);
 		},
 	);
 }
@@ -185,20 +184,28 @@ function prepareAddOrgForm() {
 	modalHandlers.show("orgModal");
 }
 
+// DOM event listeners cannot await rejected promises.
+function onAction(action) {
+	return (event) => {
+		action(event).catch((error) => console.error("Action failed:", error));
+	};
+}
+
 function setupEventListeners() {
 	// Initialize button
-	document
-		.getElementById("initializeTablesBtn")
-		.addEventListener("click", async () => {
+	document.getElementById("initializeTablesBtn").addEventListener(
+		"click",
+		onAction(async () => {
 			try {
 				await initializeTables();
 				document.getElementById("initializeView").classList.add("hidden");
 				document.getElementById("dashboardView").classList.remove("hidden");
 				await loadData();
-			} catch (error) {
+			} catch {
 				toastHandler.show("Error initializing tables", "danger");
 			}
-		});
+		}),
+	);
 
 	// Tab switching
 	document.getElementById("usersTabBtn").addEventListener("click", () => {
@@ -216,14 +223,17 @@ function setupEventListeners() {
 	});
 
 	// Filter changes
-	document.getElementById("orgFilter").addEventListener("change", async (e) => {
-		setLoading(true);
-		try {
-			await loadUsers(e.target.value);
-		} finally {
-			setLoading(false);
-		}
-	});
+	document.getElementById("orgFilter").addEventListener(
+		"change",
+		onAction(async (e) => {
+			setLoading(true);
+			try {
+				await loadUsers(e.target.value);
+			} finally {
+				setLoading(false);
+			}
+		}),
+	);
 
 	// Add buttons
 	document
@@ -234,53 +244,59 @@ function setupEventListeners() {
 		.addEventListener("click", prepareAddOrgForm);
 
 	// Save buttons
-	document.getElementById("saveUserBtn").addEventListener("click", async () => {
-		const username = document.getElementById("username").value.trim();
-		const orgId = document.getElementById("userOrg").value;
+	document.getElementById("saveUserBtn").addEventListener(
+		"click",
+		onAction(async () => {
+			const username = document.getElementById("username").value.trim();
+			const orgId = document.getElementById("userOrg").value;
 
-		if (!username) {
-			document.getElementById("usernameError").textContent =
-				"Username is required";
-			return;
-		}
-
-		try {
-			if (isEditingUser) {
-				const userId = document.getElementById("userId").value;
-				await userApi.update(userId, username, orgId);
-				toastHandler.show("User updated successfully", "success");
-			} else {
-				await userApi.create(username, orgId);
-				toastHandler.show("User created successfully", "success");
+			if (!username) {
+				document.getElementById("usernameError").textContent =
+					"Username is required";
+				return;
 			}
 
-			modalHandlers.hide("userModal");
-			await loadUsers(document.getElementById("orgFilter").value);
-		} catch (error) {
-			console.error("Error saving user:", error);
-			toastHandler.show("Error saving user", "danger");
-		}
-	});
+			try {
+				if (isEditingUser) {
+					const userId = document.getElementById("userId").value;
+					await userApi.update(userId, username, orgId);
+					toastHandler.show("User updated successfully", "success");
+				} else {
+					await userApi.create(username, orgId);
+					toastHandler.show("User created successfully", "success");
+				}
 
-	document.getElementById("saveOrgBtn").addEventListener("click", async () => {
-		const name = document.getElementById("orgName").value.trim();
+				modalHandlers.hide("userModal");
+				await loadUsers(document.getElementById("orgFilter").value);
+			} catch (error) {
+				console.error("Error saving user:", error);
+				toastHandler.show("Error saving user", "danger");
+			}
+		}),
+	);
 
-		if (!name) {
-			document.getElementById("orgNameError").textContent =
-				"Organization name is required";
-			return;
-		}
+	document.getElementById("saveOrgBtn").addEventListener(
+		"click",
+		onAction(async () => {
+			const name = document.getElementById("orgName").value.trim();
 
-		try {
-			await organizationApi.create(name);
-			toastHandler.show("Organization created successfully", "success");
-			modalHandlers.hide("orgModal");
-			await loadOrganizations();
-		} catch (error) {
-			console.error("Error creating organization:", error);
-			toastHandler.show("Error creating organization", "danger");
-		}
-	});
+			if (!name) {
+				document.getElementById("orgNameError").textContent =
+					"Organization name is required";
+				return;
+			}
+
+			try {
+				await organizationApi.create(name);
+				toastHandler.show("Organization created successfully", "success");
+				modalHandlers.hide("orgModal");
+				await loadOrganizations();
+			} catch (error) {
+				console.error("Error creating organization:", error);
+				toastHandler.show("Error creating organization", "danger");
+			}
+		}),
+	);
 
 	// Delete confirmation
 	document.getElementById("confirmDeleteBtn").addEventListener("click", () => {

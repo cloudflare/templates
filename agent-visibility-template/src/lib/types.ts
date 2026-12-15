@@ -32,9 +32,9 @@ export interface Resource {
 	/** 2–4 sentence, agent-friendly summary of the content. */
 	summary: string;
 	/** 3–6 short bullet points capturing the key facts. */
-	keyPoints: string[];
+	keyPoints: Array<string>;
 	/** Up to 8 topic / keyword tags for discovery. */
-	topics: string[];
+	topics: Array<string>;
 	/** A single best-fit category label, or null. */
 	category: string | null;
 	/** Clean Markdown body suitable for grounding / citation. */

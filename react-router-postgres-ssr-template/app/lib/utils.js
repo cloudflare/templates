@@ -1,4 +1,8 @@
+/** @import { Book } from "../types" */
+
+/** @param {Book[]} books */
 export function groupByGenre(books) {
+	/** @type {Record<string, Book[]>} */
 	const genresMap = {};
 
 	// Group books by genre

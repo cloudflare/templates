@@ -69,18 +69,18 @@ async function handleApiRequest(
 		await client.connect();
 		// API endpoint to check if tables exist
 		if (url.pathname === "/api/check-tables" && request.method === "GET") {
-			const tables = await client.query(
+			const tables = await client.query<{ table_name: string }>(
 				`SELECT table_name 
         FROM information_schema.tables 
         WHERE table_schema = 'public' 
         AND (table_name = 'organizations' OR table_name = 'users')`,
 			);
 
-			const existingTables = tables.rows.map((t) => t.table_name);
+			const existingTables = new Set(tables.rows.map((t) => t.table_name));
 
 			return Response.json({
-				organizations: existingTables.includes("organizations"),
-				users: existingTables.includes("users"),
+				organizations: existingTables.has("organizations"),
+				users: existingTables.has("users"),
 			});
 		}
 
@@ -157,7 +157,7 @@ async function handleApiRequest(
 
 		// API endpoint for Organizations POST operation
 		if (url.pathname === "/api/organizations" && request.method === "POST") {
-			const body: any = await request.json();
+			const body = await request.json<{ name?: unknown }>();
 
 			if (!body.name || typeof body.name !== "string") {
 				return Response.json(
@@ -166,7 +166,7 @@ async function handleApiRequest(
 				);
 			}
 
-			const result = await client.query(
+			const result = await client.query<{ id: number }>(
 				`INSERT INTO organizations (name) VALUES ($1) RETURNING id`,
 				[body.name],
 			);
@@ -186,7 +186,7 @@ async function handleApiRequest(
 			const orgId = Number(url.pathname.split("/").pop());
 
 			// First check if there are any users associated with this organization
-			const userCheck = await client.query(
+			const userCheck = await client.query<{ count: string }>(
 				`SELECT COUNT(*) as count FROM users WHERE organization_id = $1`,
 				[orgId],
 			);
@@ -235,7 +235,10 @@ async function handleApiRequest(
 
 		// API endpoint for Users POST operation
 		if (url.pathname === "/api/users" && request.method === "POST") {
-			const body: any = await request.json();
+			const body = await request.json<{
+				username?: unknown;
+				organization_id?: string | number | null;
+			}>();
 
 			if (!body.username || typeof body.username !== "string") {
 				return Response.json(
@@ -262,7 +265,7 @@ async function handleApiRequest(
 				}
 			}
 
-			const result = await client.query(
+			const result = await client.query<{ id: number }>(
 				`INSERT INTO users (username, organization_id) 
         VALUES ($1, $2) 
         RETURNING id`,
@@ -279,7 +282,10 @@ async function handleApiRequest(
 		// API endpoint for Users PUT operation
 		if (url.pathname.startsWith("/api/users/") && request.method === "PUT") {
 			const userId = Number(url.pathname.split("/").pop());
-			const body: any = await request.json();
+			const body = await request.json<{
+				username?: unknown;
+				organization_id?: string | number | null;
+			}>();
 
 			if (!body.username || typeof body.username !== "string") {
 				return Response.json(

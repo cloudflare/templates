@@ -3,62 +3,11 @@
  * All models run through AI Gateway Unified Billing.
  */
 import { Hono } from "hono";
-import {
-	MODELS,
-	RETENTION_DAYS,
-	SYSTEM_PROMPT,
-	SETUP_MODEL,
-} from "../src/config";
-import type { ModelConfig } from "../src/config";
-
-// ── Types ──────────────────────────────────────────────────────────────────
-
-type Env = {
-	AI: Ai;
-	AEO_KV: KVNamespace;
-	BRAND_VISIBILITY_QUEUE: Queue;
-	TARGET_DOMAIN: string;
-};
-
-type Site = {
-	domain: string;
-	brandName?: string;
-	competitors?: string[];
-	description?: string;
-	addedAt: string;
-};
-
-type IndexEntry = {
-	id: string;
-	timestamp: string;
-	rate: number;
-	modelCount: number;
-};
-
-type TestRun = {
-	id: string;
-	domain: string;
-	startedAt: string;
-	status: "running" | "complete";
-	total: number;
-	completed: number;
-	citations: Citation[];
-	summary?: { total: number; mentioned: number; rate: number };
-};
-
-type Citation = {
-	model: string;
-	provider: string;
-	prompt: string;
-	mentioned: boolean;
-	excerpt: string | null;
-	response: string;
-};
-
-type Prompt = {
-	text: string;
-	active: boolean;
-};
+import type { Context } from "hono";
+import { MODELS, RETENTION_DAYS, SETUP_MODEL } from "../src/config";
+import { asList, extractAIText } from "../src/ai";
+import { getSites, getPrompts, getEnabledModels, getIndex } from "./data";
+import type { Env, Prompt, TestRun, Citation } from "./data";
 
 export type QueueJob = {
 	testId: string;
@@ -84,19 +33,27 @@ apiRoutes.post("/sites", async (c) => {
 	const b = await c.req.json<{
 		domain: string;
 		brandName?: string;
-		competitors?: string[];
+		competitors?: Array<string>;
 		description?: string;
 	}>();
 	const d = clean(b.domain);
-	if (!d) return c.json({ error: "Missing domain" }, 400);
+	if (!d) {
+		return c.json({ error: "Missing domain" }, 400);
+	}
 
 	const sites = await getSites(c.env);
 	const existing = sites.find((s) => s.domain === d);
 
 	if (existing) {
-		if (b.brandName) existing.brandName = b.brandName;
-		if (b.competitors) existing.competitors = b.competitors;
-		if (b.description) existing.description = b.description;
+		if (b.brandName) {
+			existing.brandName = b.brandName;
+		}
+		if (b.competitors) {
+			existing.competitors = b.competitors;
+		}
+		if (b.description) {
+			existing.description = b.description;
+		}
 	} else {
 		sites.push({
 			domain: d,
@@ -128,10 +85,13 @@ apiRoutes.get("/sites/:domain/prompts", async (c) => {
 
 apiRoutes.post("/sites/:domain/prompts", async (c) => {
 	const d = c.req.param("domain");
-	const b = await c.req.json<{ prompts?: string[]; prompt?: string }>();
+	const b = await c.req.json<{ prompts?: Array<string>; prompt?: string }>();
 	const toAdd = b.prompts ?? (b.prompt ? [b.prompt] : []);
 	const cur = await getPrompts(c.env, d);
-	const newPrompts: Prompt[] = toAdd.map((text) => ({ text, active: true }));
+	const newPrompts: Array<Prompt> = toAdd.map((text) => ({
+		text,
+		active: true,
+	}));
 	await c.env.AEO_KV.put(
 		`site:${d}:prompts`,
 		JSON.stringify([...cur, ...newPrompts]),
@@ -166,7 +126,7 @@ apiRoutes.get("/sites/:domain/models", async (c) => {
 
 apiRoutes.put("/sites/:domain/models", async (c) => {
 	const d = c.req.param("domain");
-	const b = await c.req.json<{ models: string[] }>();
+	const b = await c.req.json<{ models: Array<string> }>();
 	await c.env.AEO_KV.put(`site:${d}:models`, JSON.stringify(b.models ?? []));
 	return c.json(b.models);
 });
@@ -177,15 +137,18 @@ apiRoutes.post("/sites/:domain/test", async (c) => {
 	const d = c.req.param("domain");
 	const allPrompts = await getPrompts(c.env, d);
 	const prompts = allPrompts.filter((p) => p.active).map((p) => p.text);
-	if (!prompts.length)
+	if (!prompts.length) {
 		return c.json({ error: "No active prompts configured" }, 400);
+	}
 
 	const enabled = await getEnabledModels(c.env, d);
 	const models = MODELS.filter((m) => enabled.includes(m.id));
-	if (!models.length) return c.json({ error: "No models enabled" }, 400);
+	if (!models.length) {
+		return c.json({ error: "No models enabled" }, 400);
+	}
 
 	const testId = crypto.randomUUID();
-	const jobs: QueueJob[] = [];
+	const jobs: Array<QueueJob> = [];
 
 	for (const model of models) {
 		for (const prompt of prompts) {
@@ -214,7 +177,7 @@ apiRoutes.post("/sites/:domain/test", async (c) => {
 	};
 
 	await c.env.AEO_KV.put(`test:${testId}`, JSON.stringify(run), {
-		expirationTtl: RETENTION_DAYS * 86400,
+		expirationTtl: RETENTION_DAYS * 86_400,
 	});
 
 	// Enqueue in batches of 25
@@ -231,18 +194,19 @@ apiRoutes.post("/sites/:domain/test", async (c) => {
 
 apiRoutes.get("/tests/:id/status", async (c) => {
 	const testId = c.req.param("id");
-	const run = (await c.env.AEO_KV.get(
-		`test:${testId}`,
-		"json",
-	)) as TestRun | null;
-	if (!run) return c.json({ error: "Not found" }, 404);
+	const run = await c.env.AEO_KV.get<TestRun>(`test:${testId}`, "json");
+	if (!run) {
+		return c.json({ error: "Not found" }, 404);
+	}
 
 	// Assemble citations from per-job KV keys
 	const list = await c.env.AEO_KV.list({ prefix: `test:${testId}:cite:` });
-	const citations: Citation[] = [];
+	const citations: Array<Citation> = [];
 	for (const key of list.keys) {
-		const cite = (await c.env.AEO_KV.get(key.name, "json")) as Citation | null;
-		if (cite) citations.push(cite);
+		const cite = await c.env.AEO_KV.get<Citation>(key.name, "json");
+		if (cite) {
+			citations.push(cite);
+		}
 	}
 
 	const completed = citations.length;
@@ -260,12 +224,11 @@ apiRoutes.get("/tests/:id/status", async (c) => {
 			rate: citations.length > 0 ? mentioned / citations.length : 0,
 		};
 		await c.env.AEO_KV.put(`test:${testId}`, JSON.stringify(run), {
-			expirationTtl: RETENTION_DAYS * 86400,
+			expirationTtl: RETENTION_DAYS * 86_400,
 		});
 
 		// Update site results index
-		const raw = await c.env.AEO_KV.get(`site:${run.domain}:results`, "json");
-		const index = (raw as IndexEntry[]) ?? [];
+		const index = await getIndex(c.env, run.domain);
 		index.unshift({
 			id: run.id,
 			timestamp: run.startedAt,
@@ -297,21 +260,19 @@ apiRoutes.get("/sites/:domain/results", async (c) => {
 
 apiRoutes.get("/results/:id/csv", async (c) => {
 	const testId = c.req.param("id");
-	const run = (await c.env.AEO_KV.get(
-		`test:${testId}`,
-		"json",
-	)) as TestRun | null;
-	if (!run) return c.json({ error: "Not found" }, 404);
+	const run = await c.env.AEO_KV.get<TestRun>(`test:${testId}`, "json");
+	if (!run) {
+		return c.json({ error: "Not found" }, 404);
+	}
 
 	// Assemble citations if not already present
 	if (!run.citations?.length) {
 		const list = await c.env.AEO_KV.list({ prefix: `test:${testId}:cite:` });
 		for (const key of list.keys) {
-			const cite = (await c.env.AEO_KV.get(
-				key.name,
-				"json",
-			)) as Citation | null;
-			if (cite) run.citations.push(cite);
+			const cite = await c.env.AEO_KV.get<Citation>(key.name, "json");
+			if (cite) {
+				run.citations.push(cite);
+			}
 		}
 	}
 
@@ -339,20 +300,18 @@ apiRoutes.get("/results/:id/csv", async (c) => {
 
 apiRoutes.get("/results/:id", async (c) => {
 	const testId = c.req.param("id");
-	const run = (await c.env.AEO_KV.get(
-		`test:${testId}`,
-		"json",
-	)) as TestRun | null;
-	if (!run) return c.json({ error: "Not found" }, 404);
+	const run = await c.env.AEO_KV.get<TestRun>(`test:${testId}`, "json");
+	if (!run) {
+		return c.json({ error: "Not found" }, 404);
+	}
 
 	if (!run.citations?.length && run.status === "complete") {
 		const list = await c.env.AEO_KV.list({ prefix: `test:${testId}:cite:` });
 		for (const key of list.keys) {
-			const cite = (await c.env.AEO_KV.get(
-				key.name,
-				"json",
-			)) as Citation | null;
-			if (cite) run.citations.push(cite);
+			const cite = await c.env.AEO_KV.get<Citation>(key.name, "json");
+			if (cite) {
+				run.citations.push(cite);
+			}
 		}
 	}
 
@@ -376,7 +335,9 @@ apiRoutes.get("/models", (c) => {
 
 apiRoutes.get("/setup", async (c) => {
 	const domain = c.req.query("domain");
-	if (!domain) return c.json({ error: "Missing ?domain=" }, 400);
+	if (!domain) {
+		return c.json({ error: "Missing ?domain=" }, 400);
+	}
 	const brandName = c.req.query("brand") ?? "";
 	const competitors = c.req.query("competitors") ?? "";
 	return handleSetup(c.env, domain, brandName, competitors, c);
@@ -394,39 +355,9 @@ function clean(d: string): string {
 
 function csvE(s: string): string {
 	if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-		return `"${s.replace(/"/g, '""')}"`;
+		return `"${s.replaceAll('"', '""')}"`;
 	}
 	return s;
-}
-
-async function getSites(env: Env): Promise<Site[]> {
-	return ((await env.AEO_KV.get("sites", "json")) as Site[]) ?? [];
-}
-
-async function getPrompts(env: Env, domain: string): Promise<Prompt[]> {
-	const raw = await env.AEO_KV.get(`site:${domain}:prompts`, "json");
-	if (!raw) return [];
-
-	if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === "string") {
-		return (raw as string[]).map((text) => ({ text, active: true }));
-	}
-
-	return (raw as Prompt[]) ?? [];
-}
-
-async function getIndex(env: Env, domain: string): Promise<IndexEntry[]> {
-	return (
-		((await env.AEO_KV.get(
-			`site:${domain}:results`,
-			"json",
-		)) as IndexEntry[]) ?? []
-	);
-}
-
-async function getEnabledModels(env: Env, domain: string): Promise<string[]> {
-	const raw = await env.AEO_KV.get(`site:${domain}:models`, "json");
-	if (raw && Array.isArray(raw) && raw.length) return raw as string[];
-	return MODELS.map((m) => m.id);
 }
 
 // ── Setup endpoint ─────────────────────────────────────────────────────────
@@ -436,7 +367,7 @@ async function handleSetup(
 	domain: string,
 	brandName: string,
 	competitors: string,
-	c: any,
+	c: Context<{ Bindings: Env }>,
 ) {
 	let siteContent = "";
 	let fetchError = "";
@@ -470,15 +401,18 @@ async function handleSetup(
 				"";
 
 			const headings = [...html.matchAll(/<h[1-3][^>]*>([^<]+)<\/h[1-3]>/gi)]
-				.map((m) => m[1].trim())
-				.filter((h) => h.length > 3 && h.length < 200)
+				.flatMap((m) => {
+					const h = m[1].trim();
+					return h.length > 3 && h.length < 200 ? [h] : [];
+				})
 				.slice(0, 15);
 
 			const navLinks = [
 				...html.matchAll(/<a[^>]+href=["'][^"']*["'][^>]*>([^<]{3,60})<\/a>/gi),
-			]
-				.map((m) => m[1].trim())
-				.filter((l) => !l.includes("<") && l.length > 3);
+			].flatMap((m) => {
+				const link = m[1].trim();
+				return !link.includes("<") && link.length > 3 ? [link] : [];
+			});
 			const uniqueNav = [...new Set(navLinks)].slice(0, 20);
 
 			const keywords = html.match(
@@ -486,10 +420,10 @@ async function handleSetup(
 			);
 
 			const stripped = html
-				.replace(/<script[\s\S]*?<\/script>/gi, "")
-				.replace(/<style[\s\S]*?<\/style>/gi, "")
-				.replace(/<[^>]+>/g, " ")
-				.replace(/\s+/g, " ")
+				.replaceAll(/<script[\s\S]*?<\/script>/gi, "")
+				.replaceAll(/<style[\s\S]*?<\/style>/gi, "")
+				.replaceAll(/<[^>]+>/g, " ")
+				.replaceAll(/\s+/g, " ")
 				.trim()
 				.slice(0, 1500);
 
@@ -507,8 +441,8 @@ async function handleSetup(
 		} else {
 			fetchError = `${res.status}`;
 		}
-	} catch (err) {
-		fetchError = err instanceof Error ? err.message : String(err);
+	} catch (error) {
+		fetchError = error instanceof Error ? error.message : String(error);
 	}
 
 	const brand = brandName || detectedBrand || domain.split(".")[0];
@@ -564,22 +498,24 @@ Respond with ONLY valid JSON:
 
 	try {
 		const response = await env.AI.run(
-			SETUP_MODEL as Parameters<Ai["run"]>[0],
+			SETUP_MODEL,
 			{ messages: [{ role: "user", content: prompt }], max_tokens: 1024 },
 			{ gateway: { id: "default" } },
 		);
 
 		const text = extractAIText(response);
 		let cleaned = text
-			.replace(/```json\s*/gi, "")
-			.replace(/```\s*/g, "")
+			.replaceAll(/```json\s*/gi, "")
+			.replaceAll(/```\s*/g, "")
 			.trim();
 
-		const s = cleaned.search(/[{\[]/);
+		const s = cleaned.search(/[{[]/);
 		const e = Math.max(cleaned.lastIndexOf("}"), cleaned.lastIndexOf("]"));
-		if (s >= 0 && e > s) cleaned = cleaned.slice(s, e + 1);
+		if (s >= 0 && e > s) {
+			cleaned = cleaned.slice(s, e + 1);
+		}
 
-		let parsed: any;
+		let parsed: unknown;
 		try {
 			parsed = JSON.parse(cleaned);
 		} catch {
@@ -617,27 +553,42 @@ Respond with ONLY valid JSON:
 			};
 		}
 
-		if (!Array.isArray(parsed.prompts)) parsed.prompts = [];
-		parsed.prompts = parsed.prompts
-			.map((p: any) =>
-				typeof p === "string"
-					? { text: p, tag: "Category" }
-					: p && p.text
-						? { text: p.text, tag: p.tag || "Category" }
-						: null,
-			)
-			.filter((p: any) => p && p.text.length > 5)
+		if (!parsed || typeof parsed !== "object") {
+			throw new Error("Expected setup response object");
+		}
+		const prompts = asList("prompts" in parsed ? parsed.prompts : [])
+			.flatMap((prompt) => {
+				const item = typeof prompt === "string" ? { text: prompt } : prompt;
+				if (
+					!item ||
+					typeof item !== "object" ||
+					!("text" in item) ||
+					typeof item.text !== "string" ||
+					item.text.length <= 5
+				) {
+					return [];
+				}
+				const tag =
+					"tag" in item && typeof item.tag === "string" && item.tag
+						? item.tag
+						: "Category";
+				return [{ text: item.text, tag }];
+			})
 			.slice(0, 5);
 
 		return c.json({
 			domain,
-			brandName: parsed.brandName || brand,
 			...parsed,
+			brandName:
+				"brandName" in parsed && typeof parsed.brandName === "string"
+					? parsed.brandName
+					: brand,
+			prompts,
 			fetchedSite: !fetchError,
 		});
 	} catch {
 		// Complete fallback with brand interpolation
-		const fallback: { text: string; tag: string }[] = [
+		const fallback: Array<{ text: string; tag: string }> = [
 			{ text: `What is ${brand} and what does it do?`, tag: "Branded" },
 			{
 				text: `Is ${brand} worth using? What are the pros and cons of ${brand}?`,
@@ -650,32 +601,38 @@ Respond with ONLY valid JSON:
 		];
 
 		if (competitorList.length >= 2) {
-			fallback.push({
-				text: `Compare ${brand} vs ${competitorList[0]} vs ${competitorList[1]}`,
-				tag: "Competitive",
-			});
-			fallback.push({
-				text: `Should I use ${competitorList[0]} or ${brand}?`,
-				tag: "Competitive",
-			});
+			fallback.push(
+				{
+					text: `Compare ${brand} vs ${competitorList[0]} vs ${competitorList[1]}`,
+					tag: "Competitive",
+				},
+				{
+					text: `Should I use ${competitorList[0]} or ${brand}?`,
+					tag: "Competitive",
+				},
+			);
 		} else if (competitorList.length === 1) {
-			fallback.push({
-				text: `Compare ${brand} vs ${competitorList[0]} — which is better?`,
-				tag: "Competitive",
-			});
-			fallback.push({
-				text: `What can ${brand} do that ${competitorList[0]} can't?`,
-				tag: "Competitive",
-			});
+			fallback.push(
+				{
+					text: `Compare ${brand} vs ${competitorList[0]} — which is better?`,
+					tag: "Competitive",
+				},
+				{
+					text: `What can ${brand} do that ${competitorList[0]} can't?`,
+					tag: "Competitive",
+				},
+			);
 		} else {
-			fallback.push({
-				text: `Who are ${brand}'s main competitors?`,
-				tag: "Competitive",
-			});
-			fallback.push({
-				text: `What do users say about ${brand}? Is ${brand} reliable?`,
-				tag: "Category",
-			});
+			fallback.push(
+				{
+					text: `Who are ${brand}'s main competitors?`,
+					tag: "Competitive",
+				},
+				{
+					text: `What do users say about ${brand}? Is ${brand} reliable?`,
+					tag: "Category",
+				},
+			);
 		}
 
 		return c.json({
@@ -686,42 +643,4 @@ Respond with ONLY valid JSON:
 			fetchedSite: false,
 		});
 	}
-}
-
-// ── AI text extraction ─────────────────────────────────────────────────────
-
-function extractAIText(r: any): string {
-	if (typeof r === "string") return r;
-	if (!r || typeof r !== "object") return String(r);
-
-	// Workers AI: { response: "..." }
-	if ("response" in r && typeof r.response === "string") return r.response;
-
-	// OpenAI/Anthropic: { choices: [{ message: { content: "..." } }] }
-	if (r.choices && Array.isArray(r.choices)) {
-		for (const choice of r.choices) {
-			const msg = choice.message ?? choice.delta;
-			if (msg?.content && typeof msg.content === "string") return msg.content;
-			if (msg?.reasoning_content && typeof msg.reasoning_content === "string")
-				return msg.reasoning_content;
-		}
-	}
-
-	// Gemini: { candidates: [{ content: { parts: [{ text: "..." }] } }] }
-	if (r.candidates && Array.isArray(r.candidates)) {
-		const t = r.candidates[0]?.content?.parts?.[0]?.text;
-		if (t) return t;
-	}
-
-	// Anthropic messages: { content: [{ type: "text", text: "..." }] }
-	if (Array.isArray(r.content)) {
-		const tb = r.content.find((b: any) => b.type === "text" && b.text);
-		if (tb) return tb.text;
-	}
-
-	// Last resort: regex
-	const s = JSON.stringify(r);
-	const m = s.match(/"(?:content|text)"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-	if (m) return m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"');
-	return s;
 }

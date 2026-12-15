@@ -14,8 +14,12 @@ import type { ResourceValues, Site } from "./types";
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatBytes(bytes: number): string {
-	if (bytes < 1024) return `${bytes} B`;
-	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
+	if (bytes < 1024) {
+		return `${bytes} B`;
+	}
+	if (bytes < 1024 * 1024) {
+		return `${(bytes / 1024).toFixed(1)} KiB`;
+	}
 	return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 }
 
@@ -27,7 +31,7 @@ function emptyState(message: string): string {
 
 /** Render the Sites table with site name linked to the live URL. */
 export function BuildSitesTable(
-	sites: Site[],
+	sites: Array<Site>,
 	siteUrl: (slug: string) => string,
 ): string {
 	if (!sites.length) {
@@ -59,7 +63,7 @@ export function BuildSitesTable(
 
 /** Render the Deployments table with site name linked to the live URL. */
 export function BuildDeploymentsTable(
-	deployments: DeploymentWithSite[],
+	deployments: Array<DeploymentWithSite>,
 	siteUrl: (slug: string) => string,
 ): string {
 	if (!deployments.length) {
@@ -96,8 +100,8 @@ export function BuildDeploymentsTable(
 /** Generic table renderer — used for the dispatch namespace scripts list. */
 export function BuildTable(
 	name: string,
-	dataRows: Record<string, string | number | boolean | null>[] | undefined,
-	columns?: string[],
+	dataRows: Array<Record<string, string | number | boolean | null>> | undefined,
+	columns?: Array<string>,
 ): string {
 	if (!dataRows?.length) {
 		return emptyState(`No scripts in namespace "${escapeHtml(name)}".`);
@@ -121,6 +125,8 @@ export function BuildTable(
 }
 
 function resourceValueToString(value: ResourceValues): string {
-	if (value == null) return '<span class="admin-null">—</span>';
+	if (value === null || value === undefined) {
+		return '<span class="admin-null">—</span>';
+	}
 	return escapeHtml(value.toString());
 }

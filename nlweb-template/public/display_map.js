@@ -42,17 +42,19 @@ export class MapDisplay {
 		}
 
 		// Check if Google Maps API is loaded
-		if (typeof google === "undefined" || !google.maps) {
+		if (!window.google?.maps) {
 			//console.log('Google Maps API not loaded, loading now...');
 			this.loadGoogleMapsAPI(apiKey)
 				.then(() => {
 					this.createMap(mapDiv, locations);
 				})
-				.catch((error) => {
-					console.error("Failed to load Google Maps API:", error);
-					// Fallback to showing location list
-					this.showLocationList(mapDiv, locations);
-				});
+				.catch(
+					/** @param {unknown} error */ (error) => {
+						console.error("Failed to load Google Maps API:", error);
+						// Fallback to showing location list
+						this.showLocationList(mapDiv, locations);
+					},
+				);
 		} else {
 			this.createMap(mapDiv, locations);
 		}
@@ -69,7 +71,7 @@ export class MapDisplay {
 			if (window.googleMapsAPILoading) {
 				// Wait for existing load to complete
 				const checkInterval = setInterval(() => {
-					if (typeof google !== "undefined" && google.maps) {
+					if (window.google?.maps) {
 						clearInterval(checkInterval);
 						resolve();
 					}
@@ -95,7 +97,7 @@ export class MapDisplay {
 				reject(new Error("Failed to load Google Maps API"));
 			};
 
-			document.head.appendChild(script);
+			document.head.append(script);
 		});
 	}
 
@@ -108,15 +110,15 @@ export class MapDisplay {
 		//console.log('=== createMap Called ===');
 
 		// Initialize the map
-		const map = new google.maps.Map(mapDiv, {
+		const map = new window.google.maps.Map(mapDiv, {
 			zoom: 10,
 			center: { lat: 0, lng: 0 }, // Will be updated based on markers
 			mapTypeId: "roadmap",
 		});
 
 		// Geocoding service to convert addresses to coordinates
-		const geocoder = new google.maps.Geocoder();
-		const bounds = new google.maps.LatLngBounds();
+		const geocoder = new window.google.maps.Geocoder();
+		const bounds = new window.google.maps.LatLngBounds();
 		const markers = [];
 		let geocodedCount = 0;
 
@@ -137,9 +139,9 @@ export class MapDisplay {
 						const position = results[0].geometry.location;
 
 						// Create marker
-						const marker = new google.maps.Marker({
-							position: position,
-							map: map,
+						const marker = new window.google.maps.Marker({
+							position,
+							map,
 							title: location.title,
 							label: {
 								text: (index + 1).toString(),
@@ -149,7 +151,7 @@ export class MapDisplay {
 						});
 
 						// Create info window
-						const infoWindow = new google.maps.InfoWindow({
+						const infoWindow = new window.google.maps.InfoWindow({
 							content: `
                 <div style="padding: 5px;">
                   <h4 style="margin: 0 0 5px 0; color: #333;">${location.title}</h4>
@@ -216,7 +218,7 @@ export class MapDisplay {
 		const header = document.createElement("h4");
 		header.textContent = "Location Addresses:";
 		header.style.cssText = "margin: 0 0 15px 0; color: #333;";
-		listContainer.appendChild(header);
+		listContainer.append(header);
 
 		// Create the location list
 		const list = document.createElement("div");
@@ -270,16 +272,16 @@ export class MapDisplay {
 			address.style.cssText =
 				"color: #666; font-size: 0.9em; line-height: 1.4;";
 
-			details.appendChild(title);
-			details.appendChild(address);
+			details.append(title);
+			details.append(address);
 
-			locationItem.appendChild(numberBadge);
-			locationItem.appendChild(details);
+			locationItem.append(numberBadge);
+			locationItem.append(details);
 
-			list.appendChild(locationItem);
+			list.append(locationItem);
 		});
 
-		listContainer.appendChild(list);
+		listContainer.append(list);
 
 		// Add a note about the map
 		const note = document.createElement("p");
@@ -287,9 +289,9 @@ export class MapDisplay {
 			"Map view requires a Google Maps API key to be configured.";
 		note.style.cssText =
 			"margin: 15px 0 0 0; font-size: 0.85em; color: #888; font-style: italic;";
-		listContainer.appendChild(note);
+		listContainer.append(note);
 
-		mapDiv.appendChild(listContainer);
+		mapDiv.append(listContainer);
 
 		//console.log('Location list created and appended successfully');
 	}

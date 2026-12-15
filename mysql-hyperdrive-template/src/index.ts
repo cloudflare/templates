@@ -1,3 +1,4 @@
+import type { RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import { createConnection } from "mysql2/promise";
 
 interface Env {
@@ -45,20 +46,22 @@ async function handleApiRequest(
 	try {
 		// API endpoint to check if tables exist
 		if (url.pathname === "/api/check-tables" && request.method === "GET") {
-			const [tables] = await connection.query(`
+			const [tables] = await connection.query<
+				Array<RowDataPacket & { TABLE_NAME?: string; table_name: string }>
+			>(`
         SELECT table_name 
         FROM information_schema.tables 
         WHERE table_schema = DATABASE() 
         AND (table_name = 'organizations' OR table_name = 'users')
       `);
 
-			const existingTables = (tables as any[]).map(
-				(t) => t.TABLE_NAME || t.table_name,
+			const existingTables = new Set(
+				tables.map((t) => t.TABLE_NAME || t.table_name),
 			);
 
 			return Response.json({
-				organizations: existingTables.includes("organizations"),
-				users: existingTables.includes("users"),
+				organizations: existingTables.has("organizations"),
+				users: existingTables.has("users"),
 			});
 		}
 
@@ -110,7 +113,7 @@ async function handleApiRequest(
 				);
 			}
 
-			const [result] = await connection.query(
+			const [result] = await connection.query<ResultSetHeader>(
 				"INSERT INTO organizations (name) VALUES (?)",
 				[body.name],
 			);
@@ -118,7 +121,7 @@ async function handleApiRequest(
 			return Response.json({
 				success: true,
 				message: "Organization created successfully",
-				id: (result as any).insertId,
+				id: result.insertId,
 			});
 		}
 
@@ -130,12 +133,13 @@ async function handleApiRequest(
 			const orgId = Number(url.pathname.split("/").pop());
 
 			// First check if there are any users associated with this organization
-			const [userCheck] = await connection.query(
-				"SELECT COUNT(*) as count FROM users WHERE organization_id = ?",
-				[orgId],
-			);
+			const [userCheck] = await connection.query<
+				Array<RowDataPacket & { count: number }>
+			>("SELECT COUNT(*) as count FROM users WHERE organization_id = ?", [
+				orgId,
+			]);
 
-			if ((userCheck as any[])[0].count > 0) {
+			if (userCheck[0].count > 0) {
 				return Response.json(
 					{
 						error: "Cannot delete organization with associated users",
@@ -189,12 +193,12 @@ async function handleApiRequest(
 
 			// If organization_id is provided, verify it exists
 			if (orgId !== null) {
-				const [orgCheck] = await connection.query(
+				const [orgCheck] = await connection.query<Array<RowDataPacket>>(
 					"SELECT id FROM organizations WHERE id = ?",
 					[orgId],
 				);
 
-				if ((orgCheck as any[]).length === 0) {
+				if (orgCheck.length === 0) {
 					return Response.json(
 						{ error: "Organization not found" },
 						{ status: 400 },
@@ -202,7 +206,7 @@ async function handleApiRequest(
 				}
 			}
 
-			const [result] = await connection.query(
+			const [result] = await connection.query<ResultSetHeader>(
 				"INSERT INTO users (username, organization_id) VALUES (?, ?)",
 				[body.username, orgId],
 			);
@@ -210,7 +214,7 @@ async function handleApiRequest(
 			return Response.json({
 				success: true,
 				message: "User created successfully",
-				id: (result as any).insertId,
+				id: result.insertId,
 			});
 		}
 
@@ -239,12 +243,12 @@ async function handleApiRequest(
 
 			// If organization_id is provided, verify it exists
 			if (orgId !== undefined && orgId !== null) {
-				const [orgCheck] = await connection.query(
+				const [orgCheck] = await connection.query<Array<RowDataPacket>>(
 					"SELECT id FROM organizations WHERE id = ?",
 					[orgId],
 				);
 
-				if ((orgCheck as any[]).length === 0) {
+				if (orgCheck.length === 0) {
 					return Response.json(
 						{ error: "Organization not found" },
 						{ status: 400 },
@@ -253,7 +257,7 @@ async function handleApiRequest(
 			}
 
 			let query = "UPDATE users SET username = ?";
-			const params: any[] = [body.username];
+			const params: Array<string | number | null> = [body.username];
 
 			if (orgId !== undefined) {
 				query += ", organization_id = ?";

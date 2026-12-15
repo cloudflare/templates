@@ -8,11 +8,11 @@
 /** Escape a string for safe inclusion in HTML text or attribute values. */
 export function escapeHtml(value: string): string {
 	return value
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&#39;");
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("'", "&#39;");
 }
 
 /**
@@ -22,5 +22,5 @@ export function escapeHtml(value: string): string {
  * a `</script>` sequence in the value from closing the script block.
  */
 export function jsonForScript(value: unknown): string {
-	return JSON.stringify(value).replace(/</g, "\\u003c");
+	return JSON.stringify(value).replaceAll("<", String.raw`\u003c`);
 }

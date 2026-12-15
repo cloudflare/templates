@@ -31,7 +31,9 @@ export default {
 			onBeforeConnect: authorize,
 			onBeforeRequest: authorize,
 		});
-		if (agentResponse) return agentResponse;
+		if (agentResponse) {
+			return agentResponse;
+		}
 
 		return Response.json({ error: "Not found." }, { status: 404 });
 	},

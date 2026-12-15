@@ -6,7 +6,7 @@
  */
 
 export const modalHandlers = {
-	show: function (modalId) {
+	show(modalId) {
 		const modal = document.getElementById(modalId);
 		modal.classList.add("show");
 		document.body.style.overflow = "hidden";
@@ -25,7 +25,7 @@ export const modalHandlers = {
 		}, 100);
 	},
 
-	hide: function (modalId) {
+	hide(modalId) {
 		const modal = document.getElementById(modalId);
 		modal.classList.remove("show");
 		document.body.style.overflow = "";
@@ -35,7 +35,7 @@ export const modalHandlers = {
 	},
 
 	// Private method to handle Escape key
-	_handleEscapeKey: function (e) {
+	_handleEscapeKey: (e) => {
 		if (e.key === "Escape") {
 			// Find the visible modal and hide it
 			const visibleModal = document.querySelector(".modal.show");
@@ -50,7 +50,7 @@ export const modalHandlers = {
 };
 
 export const toastHandler = {
-	show: function (message, type = "success") {
+	show(message, type = "success") {
 		const toastEl = document.getElementById("toastNotification");
 		const toastMessage = document.getElementById("toastMessage");
 

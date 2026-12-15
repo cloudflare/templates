@@ -1,15 +1,24 @@
 import { useNavigate, useSearchParams } from "react-router";
 import BookCard from "./BookCard";
 
+/** @import { Book } from "../types" */
+
+/** @param {{ books?: Book[]; onSelectBook?: (bookId: number) => void }} props */
 function BooksList({ books = [], onSelectBook }) {
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const currentSort = searchParams.get("sort") || "";
 
+	/** @param {number} bookId */
 	const handleBookSelect = (bookId) => {
-		onSelectBook ? onSelectBook(bookId) : navigate(`/book/${bookId}`);
+		if (onSelectBook) {
+			onSelectBook(bookId);
+		} else {
+			void navigate(`/book/${bookId}`);
+		}
 	};
 
+	/** @param {import("react").ChangeEvent<HTMLSelectElement>} e */
 	const handleSortChange = (e) => {
 		const newSort = e.target.value;
 		const newSearchParams = new URLSearchParams(searchParams);

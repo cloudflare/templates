@@ -1,28 +1,36 @@
 import { useNavigate } from "react-router";
 import Breadcrumbs from "./Breadcrumbs";
 
+/** @import { Book, BreadcrumbItem } from "../types" */
+
+/** @param {{ bookData: { book: Book; relatedBooks: Book[] } }} props */
 function BookDetail({ bookData }) {
 	const navigate = useNavigate();
 	const { book, relatedBooks } = bookData;
 
+	const { genre } = book;
+
+	/** @type {BreadcrumbItem[]} */
 	const breadcrumbItems = [{ label: "All Books", value: null }];
 
-	if (book.genre) {
-		breadcrumbItems.push({ label: book.genre, value: book.genre });
+	if (genre) {
+		breadcrumbItems.push({ label: genre, value: genre });
 	}
 
 	breadcrumbItems.push({ label: book.title, value: "book" });
 
+	/** @param {string | null} value */
 	const handleNavigate = (value) => {
 		if (value === null) {
-			navigate("/");
+			void navigate("/");
 		} else if (value !== "book") {
-			navigate(`/genre/${encodeURIComponent(value)}`);
+			void navigate(`/genre/${encodeURIComponent(value)}`);
 		}
 	};
 
+	/** @param {number} bookId */
 	const handleRelatedBookClick = (bookId) => {
-		navigate(`/book/${bookId}`);
+		void navigate(`/book/${bookId}`);
 	};
 
 	return (
@@ -34,7 +42,7 @@ function BookDetail({ bookData }) {
 					<div className="md:flex gap-10">
 						<div className="md:w-1/3 lg:w-1/4 flex-shrink-0 mb-8 md:mb-0">
 							<img
-								src={book.image_url}
+								src={book.image_url ?? undefined}
 								alt={book.title}
 								className="w-full h-full object-contain rounded-md border border-gray-200"
 							/>
@@ -45,15 +53,15 @@ function BookDetail({ bookData }) {
 								by {book.author}
 							</h2>
 
-							{book.genre && (
+							{genre && (
 								<div className="mb-6">
 									<span
 										className="inline-block border border-blue-800 text-blue-800 text-sm px-3 py-1 rounded-full font-sans cursor-pointer"
 										onClick={() =>
-											navigate(`/genre/${encodeURIComponent(book.genre)}`)
+											void navigate(`/genre/${encodeURIComponent(genre)}`)
 										}
 									>
-										{book.genre}
+										{genre}
 									</span>
 								</div>
 							)}
@@ -69,9 +77,7 @@ function BookDetail({ bookData }) {
 				{relatedBooks.length > 0 && (
 					<section className="mb-12">
 						<h3 className="mb-6">
-							{book.genre
-								? `Other Books in ${book.genre}`
-								: "You May Also Like"}
+							{genre ? `Other Books in ${genre}` : "You May Also Like"}
 						</h3>
 						<div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
 							{relatedBooks.map((relBook) => (
@@ -82,7 +88,7 @@ function BookDetail({ bookData }) {
 								>
 									<div className="w-24 h-32 mx-auto mb-3">
 										<img
-											src={relBook.image_url}
+											src={relBook.image_url ?? undefined}
 											alt={relBook.title}
 											className="w-full h-full object-contain rounded-sm border border-gray-200"
 										/>
