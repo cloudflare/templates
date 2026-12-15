@@ -1,3 +1,5 @@
+import type { LeftJoin, Subscription, NewSubscription } from "@/lib/models";
+
 export const SUBSCRIPTION_QUERIES = {
 	BASE_SELECT: `
     SELECT 
@@ -17,41 +19,48 @@ export const SUBSCRIPTION_QUERIES = {
 	INSERT_SUBSCRIPTION_FEATURE: `INSERT INTO subscription_features(subscription_id, feature_id) VALUES(?, ?)`,
 };
 
-const processSubscriptionResults = (rows) => {
-	const subscriptionsMap = new Map();
+type SubscriptionRow = Omit<Subscription, "features"> &
+	LeftJoin<{
+		feature_id: number;
+		feature_name: string;
+		feature_description: string | null;
+	}>;
+
+const processSubscriptionResults = (rows: Array<SubscriptionRow>) => {
+	const subscriptionsMap = new Map<number, Subscription>();
 
 	rows.forEach((row) => {
-		if (!subscriptionsMap.has(row.id)) {
-			const subscription = { ...row, features: [] };
+		const { feature_id, feature_name, feature_description, ...plan } = row;
+		let subscription = subscriptionsMap.get(row.id);
+		if (!subscription) {
+			subscription = { ...plan, features: [] };
 			subscriptionsMap.set(row.id, subscription);
 		}
 
-		if (row.feature_id) {
-			const subscription = subscriptionsMap.get(row.id);
+		if (feature_id) {
 			subscription.features.push({
-				id: row.feature_id,
-				name: row.feature_name,
-				description: row.feature_description,
+				id: feature_id,
+				name: feature_name,
+				description: feature_description,
 			});
 		}
-
-		const subscription = subscriptionsMap.get(row.id);
-		delete subscription.feature_id;
-		delete subscription.feature_name;
-		delete subscription.feature_description;
 	});
 
 	return Array.from(subscriptionsMap.values());
 };
 
 export class SubscriptionService {
-	constructor(DB) {
+	private DB: D1Database;
+
+	constructor(DB: D1Database) {
 		this.DB = DB;
 	}
 
-	async getById(id) {
+	async getById(id: number | string) {
 		const query = `${SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE subscriptions.id = ?`;
-		const response = await this.DB.prepare(query).bind(id).all();
+		const response = await this.DB.prepare(query)
+			.bind(id)
+			.all<SubscriptionRow>();
 
 		if (response.success) {
 			const [subscription] = processSubscriptionResults(response.results);
@@ -62,7 +71,7 @@ export class SubscriptionService {
 
 	async getAll() {
 		const query = `${SUBSCRIPTION_QUERIES.BASE_SELECT} ORDER BY subscriptions.id ASC`;
-		const response = await this.DB.prepare(query).all();
+		const response = await this.DB.prepare(query).all<SubscriptionRow>();
 
 		if (response.success) {
 			return processSubscriptionResults(response.results);
@@ -70,7 +79,7 @@ export class SubscriptionService {
 		return [];
 	}
 
-	async create(subscriptionData) {
+	async create(subscriptionData: NewSubscription) {
 		console.log(subscriptionData);
 		const { name, description, price, features } = subscriptionData;
 
@@ -96,7 +105,7 @@ export class SubscriptionService {
 					SUBSCRIPTION_QUERIES.SELECT_FEATURE_ID,
 				)
 					.bind(feature.name)
-					.all();
+					.all<{ id: number }>();
 
 				if (!featureIdResponse.success || !featureIdResponse.results.length) {
 					throw new Error(`Could not get ID for feature: ${feature.name}`);

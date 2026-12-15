@@ -22,6 +22,28 @@ export default defineConfig({
 		env: workersLint.env,
 		overrides: [
 			{
+				files: ["src/**/*.astro"],
+				globals: { Astro: "readonly" },
+			},
+			{
+				// shadcn/ui generates namespace imports for React and Radix primitives.
+				files: ["src/components/ui/*.tsx"],
+				rules: {
+					"import/no-namespace": [
+						"error",
+						{ ignore: ["react", "@radix-ui/*"] },
+					],
+				},
+			},
+			{
+				// These server-rendered tables use TanStack v8 without React Compiler.
+				files: [
+					"src/components/admin/customers-table.tsx",
+					"src/components/admin/subscriptions-table.tsx",
+				],
+				rules: { "react/incompatible-library": "off" },
+			},
+			{
 				// These server modules send events to Workers Logs.
 				files: [
 					"src/lib/api.ts",

@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { Subscription } from "@/lib/models";
 
 import { DataTable } from "@/components/admin/data-table";
 
@@ -8,18 +8,11 @@ import {
 	useReactTable,
 } from "@tanstack/react-table";
 
-export type Subscription = {
-	id: number;
-	name: string;
-	description: string;
-	price: number;
-	created_at: string;
-	updated_at: string;
-};
+export type { Subscription };
 
 const columnHelper = createColumnHelper<Subscription>();
 
-const columns: Array<ColumnDef<Subscription>> = [
+const columns = [
 	columnHelper.accessor("id", {
 		header: "ID",
 		cell: (info) => info.getValue(),

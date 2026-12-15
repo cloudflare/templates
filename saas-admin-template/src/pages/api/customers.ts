@@ -1,7 +1,9 @@
+import type { APIContext } from "astro";
+import type { NewCustomer } from "@/lib/models";
 import { CustomerService } from "@/lib/services/customer";
 import { validateApiTokenResponse } from "@/lib/api";
 
-export async function GET({ locals, request }) {
+export async function GET({ locals, request }: APIContext) {
 	const { API_TOKEN, DB } = locals.runtime.env;
 
 	const invalidTokenResponse = await validateApiTokenResponse(
@@ -25,7 +27,7 @@ export async function GET({ locals, request }) {
 	}
 }
 
-export async function POST({ locals, request }) {
+export async function POST({ locals, request }: APIContext) {
 	const { API_TOKEN, DB } = locals.runtime.env;
 
 	const invalidTokenResponse = await validateApiTokenResponse(
@@ -38,7 +40,7 @@ export async function POST({ locals, request }) {
 
 	const customerService = new CustomerService(DB);
 
-	const body = await request.json();
+	const body = await request.json<NewCustomer>();
 	const success = await customerService.create(body);
 
 	if (success) {

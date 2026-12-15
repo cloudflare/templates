@@ -1,7 +1,12 @@
+import type { APIContext } from "astro";
 import { CustomerService } from "@/lib/services/customer";
 import { validateApiTokenResponse } from "@/lib/api";
 
-export async function GET({ locals, params, request }) {
+export async function GET({
+	locals,
+	params,
+	request,
+}: APIContext<Record<string, never>, { id: string }>) {
 	const { id } = params;
 	const { API_TOKEN, DB } = locals.runtime.env;
 

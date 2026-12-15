@@ -65,9 +65,7 @@ export const APIDocumentation = () => {
 											? "default"
 											: endpoint.method === "POST"
 												? "destructive"
-												: endpoint.method === "PUT"
-													? "warning"
-													: "secondary"
+												: "secondary"
 									}
 								>
 									{endpoint.method}

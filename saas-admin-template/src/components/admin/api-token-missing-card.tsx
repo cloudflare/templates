@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-export default () => {
+export default function ApiTokenMissingCard() {
 	return (
 		<Card className={cn("space-y-4", "border-red-500")}>
 			<CardHeader>
@@ -31,4 +31,4 @@ export default () => {
 			</CardContent>
 		</Card>
 	);
-};
+}

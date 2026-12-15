@@ -1,7 +1,9 @@
+import type { APIContext } from "astro";
+import type { NewSubscription } from "@/lib/models";
 import { validateApiTokenResponse } from "@/lib/api";
 import { SubscriptionService } from "@/lib/services/subscription";
 
-export async function GET({ locals, params, request }) {
+export async function GET({ locals, request }: APIContext) {
 	const { API_TOKEN, DB } = locals.runtime.env;
 
 	const invalidTokenResponse = await validateApiTokenResponse(
@@ -25,7 +27,7 @@ export async function GET({ locals, params, request }) {
 	}
 }
 
-export async function POST({ locals, request }) {
+export async function POST({ locals, request }: APIContext) {
 	const { API_TOKEN, DB } = locals.runtime.env;
 
 	const invalidTokenResponse = await validateApiTokenResponse(
@@ -39,7 +41,7 @@ export async function POST({ locals, request }) {
 	const subscriptionService = new SubscriptionService(DB);
 
 	try {
-		const body = await request.json();
+		const body = await request.json<NewSubscription>();
 		await subscriptionService.create(body);
 		return Response.json(
 			{
@@ -51,7 +53,9 @@ export async function POST({ locals, request }) {
 	} catch (error) {
 		return Response.json(
 			{
-				message: error.message || "Failed to create subscription",
+				message:
+					(error instanceof Error && error.message) ||
+					"Failed to create subscription",
 				success: false,
 			},
 			{ status: 500 },

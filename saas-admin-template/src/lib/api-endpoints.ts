@@ -1,6 +1,6 @@
 interface APIResponse {
 	name?: string;
-	example: any;
+	example: unknown;
 	description?: string;
 }
 
@@ -15,7 +15,7 @@ interface APIEndpoint {
 		description: string;
 	}>;
 	requestBody?: {
-		example: any;
+		example: unknown;
 		description?: string;
 	};
 	responses: Array<APIResponse>;

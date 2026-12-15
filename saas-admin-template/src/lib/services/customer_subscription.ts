@@ -1,3 +1,8 @@
+import type {
+	CustomerSubscription,
+	NewCustomerSubscription,
+} from "@/lib/models";
+
 export const CUSTOMER_SUBSCRIPTION_QUERIES = {
 	BASE_SELECT: `
     SELECT 
@@ -30,8 +35,23 @@ export const CUSTOMER_SUBSCRIPTION_QUERIES = {
   `,
 };
 
-const processCustomerSubscriptionResults = (rows) => {
-	const subscriptionsMap = new Map();
+type CustomerSubscriptionRow = Pick<
+	CustomerSubscription,
+	"id" | "status" | "subscription_ends_at"
+> & {
+	customer_id: number;
+	customer_name: string;
+	customer_email: string;
+	subscription_id: number;
+	subscription_name: string;
+	subscription_description: string;
+	subscription_price: number;
+};
+
+const processCustomerSubscriptionResults = (
+	rows: Array<CustomerSubscriptionRow>,
+) => {
+	const subscriptionsMap = new Map<number, CustomerSubscription>();
 
 	rows.forEach((row) => {
 		if (!subscriptionsMap.has(row.id)) {
@@ -60,13 +80,17 @@ const processCustomerSubscriptionResults = (rows) => {
 };
 
 export class CustomerSubscriptionService {
-	constructor(DB) {
+	private DB: D1Database;
+
+	constructor(DB: D1Database) {
 		this.DB = DB;
 	}
 
-	async getById(id) {
+	async getById(id: number | string) {
 		const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE customer_subscriptions.id = ?`;
-		const response = await this.DB.prepare(query).bind(id).all();
+		const response = await this.DB.prepare(query)
+			.bind(id)
+			.all<CustomerSubscriptionRow>();
 
 		if (response.success) {
 			const [customerSubscription] = processCustomerSubscriptionResults(
@@ -77,9 +101,11 @@ export class CustomerSubscriptionService {
 		return null;
 	}
 
-	async getByCustomerId(customerId) {
+	async getByCustomerId(customerId: number | string) {
 		const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} WHERE customer_subscriptions.customer_id = ?`;
-		const response = await this.DB.prepare(query).bind(customerId).all();
+		const response = await this.DB.prepare(query)
+			.bind(customerId)
+			.all<CustomerSubscriptionRow>();
 
 		if (response.success) {
 			return processCustomerSubscriptionResults(response.results);
@@ -89,7 +115,8 @@ export class CustomerSubscriptionService {
 
 	async getAll() {
 		const query = `${CUSTOMER_SUBSCRIPTION_QUERIES.BASE_SELECT} ORDER BY customer_subscriptions.id ASC`;
-		const response = await this.DB.prepare(query).all();
+		const response =
+			await this.DB.prepare(query).all<CustomerSubscriptionRow>();
 
 		if (response.success) {
 			return processCustomerSubscriptionResults(response.results);
@@ -97,7 +124,7 @@ export class CustomerSubscriptionService {
 		return [];
 	}
 
-	async create(customerSubscriptionData) {
+	async create(customerSubscriptionData: NewCustomerSubscription) {
 		const {
 			customer_id,
 			subscription_id,
@@ -121,7 +148,7 @@ export class CustomerSubscriptionService {
 		};
 	}
 
-	async updateStatus(id, status) {
+	async updateStatus(id: number, status: string) {
 		const response = await this.DB.prepare(
 			CUSTOMER_SUBSCRIPTION_QUERIES.UPDATE_STATUS,
 		)
@@ -135,7 +162,10 @@ export class CustomerSubscriptionService {
 		return { success: true };
 	}
 
-	async updateSubscriptionEndsAt(id, subscriptionEndsAt) {
+	async updateSubscriptionEndsAt(
+		id: number,
+		subscriptionEndsAt: number | string,
+	) {
 		const response = await this.DB.prepare(
 			CUSTOMER_SUBSCRIPTION_QUERIES.UPDATE_SUBSCRIPTION_ENDS_AT,
 		)

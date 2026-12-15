@@ -20,6 +20,7 @@ export function Header({ currentPath }: { currentPath: string }) {
 							? "text-foreground"
 							: "text-muted-foreground",
 					)}
+					key={link.href}
 					href={link.href}
 					aria-current={currentPath === link.href ? "page" : undefined}
 				>

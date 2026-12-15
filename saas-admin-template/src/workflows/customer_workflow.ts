@@ -1,3 +1,4 @@
+import type { Customer } from "../lib/models";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 
@@ -18,7 +19,7 @@ export class CustomerWorkflow extends WorkflowEntrypoint<Env, Params> {
 		const customer = await step.do("fetch customer", async () => {
 			const resp = await DB.prepare(`SELECT * FROM customers WHERE id = ?`)
 				.bind(id)
-				.run();
+				.run<Omit<Customer, "subscription">>();
 			if (resp.success) {
 				return resp.results[0];
 			}

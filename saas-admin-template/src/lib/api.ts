@@ -1,4 +1,12 @@
-const safeCompare = async (a, b) => {
+import type {
+	Customer,
+	CustomerSubscription,
+	NewCustomer,
+	NewSubscription,
+	Subscription,
+} from "@/lib/models";
+
+const safeCompare = (a: unknown, b: unknown) => {
 	if (typeof a !== "string" || typeof b !== "string") {
 		return false;
 	}
@@ -8,17 +16,20 @@ const safeCompare = async (a, b) => {
 	if (aEncoded.length !== bEncoded.length) {
 		return false;
 	}
-	return await crypto.subtle.timingSafeEqual(aEncoded, bEncoded);
+	return crypto.subtle.timingSafeEqual(aEncoded, bEncoded);
 };
 
-export const validateApiTokenResponse = async (request, apiToken) => {
+export const validateApiTokenResponse = async (
+	request: Request,
+	apiToken?: string,
+) => {
 	const successful = await validateApiToken(request, apiToken);
 	if (!successful) {
 		return Response.json({ message: "Invalid API token" }, { status: 401 });
 	}
 };
 
-export const validateApiToken = async (request, apiToken) => {
+export const validateApiToken = async (request: Request, apiToken?: string) => {
 	try {
 		if (!request?.headers?.get) {
 			console.error("Invalid request object");
@@ -51,14 +62,14 @@ export const validateApiToken = async (request, apiToken) => {
 			return false;
 		}
 
-		return await safeCompare(apiToken.trim(), tokenToValidate.trim());
+		return safeCompare(apiToken.trim(), tokenToValidate.trim());
 	} catch (error) {
 		console.error("Error validating API token:", error);
 		return false;
 	}
 };
 
-export const getCustomers = async (baseUrl, apiToken) => {
+export const getCustomers = async (baseUrl: string, apiToken: string) => {
 	const url = `${baseUrl}/api/customers`;
 	const response = await fetch(url, {
 		headers: {
@@ -66,7 +77,7 @@ export const getCustomers = async (baseUrl, apiToken) => {
 		},
 	});
 	if (response.ok) {
-		const data = await response.json();
+		const data = await response.json<{ customers: Array<Customer> }>();
 		return {
 			customers: data.customers,
 			success: true,
@@ -80,14 +91,18 @@ export const getCustomers = async (baseUrl, apiToken) => {
 	}
 };
 
-export const getCustomer = async (id, baseUrl, apiToken) => {
+export const getCustomer = async (
+	id: string | number,
+	baseUrl: string,
+	apiToken: string,
+) => {
 	const response = await fetch(baseUrl + "/api/customers/" + id, {
 		headers: {
 			Authorization: `Bearer ${apiToken}`,
 		},
 	});
 	if (response.ok) {
-		const data = await response.json();
+		const data = await response.json<{ customer: Customer }>();
 		return {
 			customer: data.customer,
 			success: true,
@@ -101,7 +116,11 @@ export const getCustomer = async (id, baseUrl, apiToken) => {
 	}
 };
 
-export const createCustomer = async (baseUrl, apiToken, customer) => {
+export const createCustomer = async (
+	baseUrl: string,
+	apiToken: string,
+	customer: NewCustomer,
+) => {
 	const response = await fetch(baseUrl + "/api/customers", {
 		method: "POST",
 		headers: {
@@ -111,7 +130,7 @@ export const createCustomer = async (baseUrl, apiToken, customer) => {
 		body: JSON.stringify(customer),
 	});
 	if (response.ok) {
-		const data = await response.json();
+		const data = await response.json<{ customer?: Customer }>();
 		return {
 			customer: data.customer,
 			success: true,
@@ -125,7 +144,11 @@ export const createCustomer = async (baseUrl, apiToken, customer) => {
 	}
 };
 
-export const createSubscription = async (baseUrl, apiToken, subscription) => {
+export const createSubscription = async (
+	baseUrl: string,
+	apiToken: string,
+	subscription: NewSubscription,
+) => {
 	const response = await fetch(baseUrl + "/api/subscriptions", {
 		method: "POST",
 		headers: {
@@ -135,7 +158,7 @@ export const createSubscription = async (baseUrl, apiToken, subscription) => {
 		body: JSON.stringify(subscription),
 	});
 	if (response.ok) {
-		const data = await response.json();
+		const data = await response.json<{ subscription?: Subscription }>();
 		return {
 			subscription: data.subscription,
 			success: true,
@@ -149,14 +172,14 @@ export const createSubscription = async (baseUrl, apiToken, subscription) => {
 	}
 };
 
-export const getSubscriptions = async (baseUrl, apiToken) => {
+export const getSubscriptions = async (baseUrl: string, apiToken: string) => {
 	const response = await fetch(baseUrl + "/api/subscriptions", {
 		headers: {
 			Authorization: `Bearer ${apiToken}`,
 		},
 	});
 	if (response.ok) {
-		const data = await response.json();
+		const data = await response.json<{ subscriptions: Array<Subscription> }>();
 		return {
 			subscriptions: data.subscriptions,
 			success: true,
@@ -170,14 +193,18 @@ export const getSubscriptions = async (baseUrl, apiToken) => {
 	}
 };
 
-export const getSubscription = async (id, baseUrl, apiToken) => {
+export const getSubscription = async (
+	id: string | number,
+	baseUrl: string,
+	apiToken: string,
+) => {
 	const response = await fetch(baseUrl + "/api/subscriptions/" + id, {
 		headers: {
 			Authorization: `Bearer ${apiToken}`,
 		},
 	});
 	if (response.ok) {
-		const data = await response.json();
+		const data = await response.json<{ subscription: Subscription }>();
 		return {
 			subscription: data.subscription,
 			success: true,
@@ -191,14 +218,19 @@ export const getSubscription = async (id, baseUrl, apiToken) => {
 	}
 };
 
-export const getCustomerSubscriptions = async (baseUrl, apiToken) => {
+export const getCustomerSubscriptions = async (
+	baseUrl: string,
+	apiToken: string,
+) => {
 	const response = await fetch(baseUrl + "/api/customer_subscriptions", {
 		headers: {
 			Authorization: `Bearer ${apiToken}`,
 		},
 	});
 	if (response.ok) {
-		const data = await response.json();
+		const data = await response.json<{
+			customer_subscriptions: Array<CustomerSubscription>;
+		}>();
 		return {
 			customer_subscriptions: data.customer_subscriptions,
 			success: true,
@@ -212,7 +244,11 @@ export const getCustomerSubscriptions = async (baseUrl, apiToken) => {
 	}
 };
 
-export const runCustomerWorkflow = async (id, baseUrl, apiToken) => {
+export const runCustomerWorkflow = async (
+	id: string | number,
+	baseUrl: string,
+	apiToken: string,
+) => {
 	const response = await fetch(baseUrl + `/api/customers/${id}/workflow`, {
 		headers: {
 			Authorization: `Bearer ${apiToken}`,
@@ -220,7 +256,6 @@ export const runCustomerWorkflow = async (id, baseUrl, apiToken) => {
 		method: "POST",
 	});
 	if (response.ok) {
-		const data = await response.json();
 		return {
 			success: true,
 		};

@@ -1,3 +1,5 @@
+import type { Customer, LeftJoin, NewCustomer } from "@/lib/models";
+
 export const CUSTOMER_QUERIES = {
 	BASE_SELECT: `
     SELECT 
@@ -22,27 +24,38 @@ export const CUSTOMER_QUERIES = {
 	GET_BY_EMAIL: `WHERE customers.email = ?`,
 };
 
-const processCustomerResults = (rows: Array<any>) => {
-	const customersMap = new Map();
+type CustomerRow = Omit<Customer, "subscription"> &
+	LeftJoin<{
+		subscription_id: number;
+		subscription_status: string;
+		subscription_name: string;
+		subscription_description: string;
+		subscription_price: number;
+	}>;
+
+const processCustomerResults = (rows: Array<CustomerRow>) => {
+	const customersMap = new Map<number, Customer>();
 
 	rows.forEach((row) => {
 		if (!customersMap.has(row.id)) {
-			const customer = { ...row };
-			if (row.subscription_id) {
+			const {
+				subscription_id,
+				subscription_status,
+				subscription_name,
+				subscription_description,
+				subscription_price,
+				...details
+			} = row;
+			const customer: Customer = details;
+			if (subscription_id) {
 				customer.subscription = {
-					id: row.subscription_id,
-					status: row.subscription_status,
-					name: row.subscription_name,
-					description: row.subscription_description,
-					price: row.subscription_price,
+					id: subscription_id,
+					status: subscription_status,
+					name: subscription_name,
+					description: subscription_description,
+					price: subscription_price,
 				};
 			}
-			// Clean up raw join fields
-			delete customer.subscription_id;
-			delete customer.subscription_status;
-			delete customer.subscription_name;
-			delete customer.subscription_description;
-			delete customer.subscription_price;
 
 			customersMap.set(row.id, customer);
 		}
@@ -58,9 +71,9 @@ export class CustomerService {
 		this.DB = DB;
 	}
 
-	async getById(id: number) {
+	async getById(id: number | string) {
 		const query = `${CUSTOMER_QUERIES.BASE_SELECT} ${CUSTOMER_QUERIES.GET_BY_ID}`;
-		const response = await this.DB.prepare(query).bind(id).all();
+		const response = await this.DB.prepare(query).bind(id).all<CustomerRow>();
 
 		if (response.success) {
 			const [customer] = processCustomerResults(response.results);
@@ -71,7 +84,9 @@ export class CustomerService {
 
 	async getByEmail(email: string) {
 		const query = `${CUSTOMER_QUERIES.BASE_SELECT} ${CUSTOMER_QUERIES.GET_BY_EMAIL}`;
-		const response = await this.DB.prepare(query).bind(email).all();
+		const response = await this.DB.prepare(query)
+			.bind(email)
+			.all<CustomerRow>();
 
 		if (response.success) {
 			const [customer] = processCustomerResults(response.results);
@@ -82,7 +97,7 @@ export class CustomerService {
 
 	async getAll() {
 		const query = `${CUSTOMER_QUERIES.BASE_SELECT} ORDER BY customers.id ASC`;
-		const response = await this.DB.prepare(query).all();
+		const response = await this.DB.prepare(query).all<CustomerRow>();
 
 		if (response.success) {
 			return processCustomerResults(response.results);
@@ -90,15 +105,7 @@ export class CustomerService {
 		return [];
 	}
 
-	async create(customerData: {
-		name: string;
-		email: string;
-		notes?: string;
-		subscription?: {
-			id: number;
-			status: string;
-		};
-	}) {
+	async create(customerData: NewCustomer) {
 		const { name, email, notes, subscription } = customerData;
 
 		const customerResponse = await this.DB.prepare(
