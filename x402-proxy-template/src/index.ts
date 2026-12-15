@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { Context } from "hono";
 import { setCookie } from "hono/cookie";
 import { createProtectedRoute } from "./auth";
 import type { ProtectedRouteConfig } from "./auth";
@@ -154,7 +155,7 @@ function findProtectedRouteConfig(
  * Note: This middleware runs for all routes, but route handlers below can still
  * take precedence by being registered after this middleware
  */
-app.use("*", async (c, next) => {
+app.use("*", async (c: Context<AppContext, "*">, next) => {
 	if (hasNonCanonicalPath(c.req.url)) {
 		return c.json({ error: "Non-canonical request path" }, 400);
 	}

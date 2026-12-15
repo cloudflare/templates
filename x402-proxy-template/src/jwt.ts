@@ -26,7 +26,7 @@ function base64UrlEncode(data: BufferSource): string {
  */
 function base64UrlDecode(str: string): Uint8Array {
 	// Add padding back
-	const paddedStr = str + "==".substring(0, (4 - (str.length % 4)) % 4);
+	const paddedStr = str + "==".slice(0, (4 - (str.length % 4)) % 4);
 	// Replace URL-safe characters
 	const base64 = paddedStr.replaceAll("-", "+").replaceAll("_", "/");
 	// Decode
@@ -115,6 +115,19 @@ export async function generateJWT(
 	return `${dataToSign}.${encodedSignature}`;
 }
 
+function isJWTPayload(value: unknown): value is JWTPayload {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"paid" in value &&
+		typeof value.paid === "boolean" &&
+		"iat" in value &&
+		typeof value.iat === "number" &&
+		"exp" in value &&
+		typeof value.exp === "number"
+	);
+}
+
 /**
  * Verify and decode a JWT token
  * @param token - The JWT token to verify
@@ -153,7 +166,10 @@ export async function verifyJWT(
 		// Decode and parse payload
 		const payloadBuffer = base64UrlDecode(encodedPayload);
 		const payloadStr = arrayBufferToString(payloadBuffer);
-		const payload = JSON.parse(payloadStr) as JWTPayload;
+		const payload: unknown = JSON.parse(payloadStr);
+		if (!isJWTPayload(payload)) {
+			return null;
+		}
 
 		// Check expiration
 		const now = Math.floor(Date.now() / 1000);

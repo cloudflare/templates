@@ -16,7 +16,7 @@ import type { AppContext } from "./env";
  * @returns Combined authentication and payment middleware
  */
 export function requirePaymentOrCookie(paymentMw: MiddlewareHandler) {
-	return async (c: Context<AppContext>, next: Next) => {
+	return async (c: Context<AppContext, string>, next: Next) => {
 		// Check for valid cookie
 		const token = getCookie(c, "auth_token");
 
@@ -76,7 +76,7 @@ export interface ProtectedRouteConfig {
  * @returns Middleware that enforces payment or cookie authentication
  */
 export function createProtectedRoute(config: ProtectedRouteConfig) {
-	return async (c: Context<AppContext>, next: Next) => {
+	return async (c: Context<AppContext, string>, next: Next) => {
 		// Get the route path from the request context
 		// Normalize the path by removing trailing slashes (except for root "/")
 		// This matches how x402's findMatchingRoute normalizes incoming request paths

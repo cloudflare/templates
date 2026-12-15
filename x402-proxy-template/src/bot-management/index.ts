@@ -30,12 +30,10 @@ export function hasBotManagementException(
 	}
 
 	// Access Bot Management data via Cloudflare's cf object
-	// Types are defined in worker-configuration.d.ts (IncomingRequestCfProperties)
-	const cf = (request as { cf?: IncomingRequestCfProperties }).cf;
-	const botManagement = cf?.botManagement;
+	const botManagement = request.cf?.botManagement;
 
 	// No Bot Management data = can't evaluate, require payment
-	if (!botManagement) {
+	if (!botManagement || typeof botManagement !== "object") {
 		console.warn(
 			"[x402-proxy] Bot Management Filtering configured but cf.botManagement not available. " +
 				"Requires Bot Management for Enterprise. Falling back to payment requirement.",
@@ -43,10 +41,10 @@ export function hasBotManagementException(
 		return false;
 	}
 
-	const botScore = botManagement.score;
+	const botScore = "score" in botManagement ? botManagement.score : undefined;
 
 	// No score available = can't evaluate, require payment (safe default)
-	if (botScore === undefined || botScore === null) {
+	if (typeof botScore !== "number") {
 		console.warn(
 			"[x402-proxy] Bot Management data available but score is missing. " +
 				"Falling back to payment requirement.",
@@ -54,21 +52,21 @@ export function hasBotManagementException(
 		return false;
 	}
 
-	const detectionIds = botManagement.detectionIds ?? [];
-
 	// Check 1: Is this a human? (bot score ABOVE threshold)
 	if (botScore > config.bot_score_threshold) {
 		return true; // Human - bypass payment
 	}
 
 	// Check 2: Is this an excepted bot? (detection ID in exception list)
-	if (config.except_detection_ids && config.except_detection_ids.length > 0) {
-		const isExcepted = detectionIds.some((id) =>
-			config.except_detection_ids!.includes(id),
+	const exceptedIds = config.except_detection_ids;
+	if (
+		exceptedIds?.length &&
+		"detectionIds" in botManagement &&
+		Array.isArray(botManagement.detectionIds)
+	) {
+		return botManagement.detectionIds.some(
+			(id: unknown) => typeof id === "number" && exceptedIds.includes(id),
 		);
-		if (isExcepted) {
-			return true; // Excepted bot - bypass payment
-		}
 	}
 
 	// Neither human nor excepted bot - require payment

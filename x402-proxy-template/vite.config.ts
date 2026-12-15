@@ -22,8 +22,8 @@ export default defineConfig({
 		env: workersLint.env,
 		overrides: [
 			{
-				// These server modules send events to Workers Logs.
-				files: ["src/bot-management/index.ts"],
+				// Keep Workers Logs and the standalone test client’s terminal output.
+				files: ["src/bot-management/index.ts", "test-client.ts"],
 				rules: { "no-console": ["error", { allow: ["log", "warn", "error"] }] },
 			},
 		],
