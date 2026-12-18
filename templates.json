@@ -58,28 +58,28 @@
       "package_json_hash": "27def0cfeab213ea633f1371bef650b4d6be24f0"
     },
     "containers-template": {
-      "package_json_hash": "e1d267fad54310a8a5feaf8acb87c48505c7904b"
+      "package_json_hash": "7ba194a6a5ec0ce6f47a4046de9995c4516ed925"
     },
     "d1-starter-sessions-api-template": {
-      "package_json_hash": "71eb6c2d8b2e14c168140a5c95e265eca2006eb5"
+      "package_json_hash": "65e801dccbb849a07d861cfb010917ddf96c7f64"
     },
     "hello-world-do-template": {
-      "package_json_hash": "f52873c561e4ec3d80ceccf307ad56436fe25547"
+      "package_json_hash": "93441bbbdeeeb06d5f636694c756e3845c821cf8"
     },
     "mysql-hyperdrive-template": {
-      "package_json_hash": "40c92113b00ffc66f05599f9712e99d566b4018e"
+      "package_json_hash": "c030411a4c6c8fcfefe566dd784e502ababfac55"
     },
     "nlweb-template": {
-      "package_json_hash": "e070796ba480830ad5ac6d87866898ad25a42b5f"
+      "package_json_hash": "1dd3fd8e111cc5be2fd073ec0444406a5361a18d"
     },
     "nodejs-http-server-template": {
-      "package_json_hash": "9276f76915cfc1986703e0341b8f3eef5de61622"
+      "package_json_hash": "d165de48969174f6b483db8195b2902c580623ab"
     },
     "postgres-hyperdrive-template": {
-      "package_json_hash": "30ffdad4cab0d35839984771d2c5eb0cf0efec5d"
+      "package_json_hash": "2f13af31ec21136a975461203d23f671532af0f5"
     },
     "react-router-postgres-ssr-template": {
-      "package_json_hash": "a08c3c3ee3dbbfa806f8d350fb64eabc564562f5"
+      "package_json_hash": "7b8a2cae017749fdcf3b21336d7a766107dca560"
     },
     "x402-proxy-template": {
       "package_json_hash": "a3b4fefb68c5e8bf1a591303e05aff7a7d9f7ed8"
