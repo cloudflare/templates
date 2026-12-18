@@ -287,7 +287,6 @@ function lintPackageJson(
 			label?: string;
 			products?: string[];
 			categories?: string[];
-			icon_urls?: string[];
 			preview_image_url?: string;
 			preview_icon_url?: string;
 			publish?: boolean;
